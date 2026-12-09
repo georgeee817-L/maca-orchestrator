@@ -135,7 +135,7 @@ maca demo
 - `scripts/` — 自动安装与宿主配置生成（`setup.mjs`）、跨版本测试入口（`run-tests.mjs`）、指标统计与对照实验脚本
 - `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
 - `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与对照实验说明
-- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 64 项，`npm test`）
+- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 65 项，`npm test`）
 
 ## 开源协议
 

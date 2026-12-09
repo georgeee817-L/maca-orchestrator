@@ -1,0 +1,92 @@
+name: Release & Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run 3-OS verification and npm publish --dry-run without publishing'
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }} / Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Run full test suite
+        run: npm test
+
+      - name: Run zero-quota contract mismatch demo
+        run: npm run demo:contract
+
+      - name: Verify npm package tarball contents
+        run: npm pack --dry-run
+
+  publish:
+    name: Publish to npm (OIDC Trusted Publishing)
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
+        run: |
+          npm install -g npm@latest
+          npm -v
+
+      - name: Verify release tag matches package.json version
+        if: github.event_name == 'release'
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          echo "Release tag: ${TAG}, package.json version: v${PKG_VER}"
+          if [ "${TAG}" != "v${PKG_VER}" ]; then
+            echo "ERROR: Release tag ${TAG} does not match package.json version v${PKG_VER}" >&2
+            exit 1
+          fi
+
+      - name: Verify POSIX LF shebang on bin/maca.mjs
+        run: |
+          node -e "const fs=require('fs'); const s=fs.readFileSync('bin/maca.mjs','utf8'); if(!s.startsWith('#!/usr/bin/env node\n')){ throw new Error('bin/maca.mjs must start with LF shebang'); } console.log('Shebang LF OK');"
+
+      - name: Dry-run npm publish
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: npm publish --dry-run --access public
+
+      - name: Publish package to npm with provenance
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+        run: npm publish --provenance --access public

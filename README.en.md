@@ -133,7 +133,7 @@ maca demo
 - `plugin/` — Portable Antigravity Plugin source (`plugin.json`, `mcp_config.template.json`, `SKILL.md`)
 - `scripts/` — Setup & host config generator (`setup.mjs`), portable test runner (`run-tests.mjs`), metrics & workflow comparison tools
 - `examples/` — Zero-quota cross-module contract-mismatch demo (`contract-mismatch-demo/`)
-- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (64 tests, `npm test`)
+- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (65 tests, `npm test`)
 
 ## License
 

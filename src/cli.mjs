@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -194,7 +195,22 @@ function cancelPath(stateDir, token) {
   return path.join(stateDir, 'locks', token + '.cancel');
 }
 
-export async function executeRunOrder(orderFilePath, { runtime, projectsConfig, onProgress = null, approveElevated = false }) {
+function verifyHeldLock(stateDir, projectId, heldLock) {
+  if (!heldLock || typeof heldLock !== 'object') return false;
+  if (heldLock.project_id !== projectId || !heldLock.task_id || !heldLock.run_token) {
+    throw new Error(`Invalid heldLock provided for project '${projectId}'`);
+  }
+  const current = readLockHolder(stateDir, projectId);
+  if (!current || current.corrupt || current.task_id !== heldLock.task_id || current.run_token !== heldLock.run_token) {
+    throw new Error(`Batch lock is not held for project '${projectId}'`);
+  }
+  return true;
+}
+
+export async function executeRunOrder(
+  orderFilePath,
+  { runtime, projectsConfig, onProgress = null, approveElevated = false, heldLock = null }
+) {
   const absOrder = path.resolve(orderFilePath);
   const order = JSON.parse(fs.readFileSync(absOrder, 'utf8'));
   for (const field of ['approve_elevated', 'rework', 'ignore_cooldown', 'allow_empty_verify', 'allow_dirty_target']) {
@@ -206,17 +222,22 @@ export async function executeRunOrder(orderFilePath, { runtime, projectsConfig, 
   const project = resolveProject(order.project_id, order.mode, projectsConfig, order.allowed_changes, runtime);
   const stateDir = runtime.state_dir;
 
-  const lockRes = acquireWorkspaceLock(stateDir, project.project_id, order.task_id, 'run');
-  if (!lockRes.acquired) {
-    return {
-      idempotent: false,
-      busy: true,
-      reconcile_required: lockRes.reconcile_required,
-      holder: lockRes.holder,
-    };
+  const usingHeldLock = heldLock ? verifyHeldLock(stateDir, project.project_id, heldLock) : false;
+  let runToken;
+  if (usingHeldLock) {
+    runToken = crypto.randomUUID();
+  } else {
+    const lockRes = acquireWorkspaceLock(stateDir, project.project_id, order.task_id, 'run');
+    if (!lockRes.acquired) {
+      return {
+        idempotent: false,
+        busy: true,
+        reconcile_required: lockRes.reconcile_required,
+        holder: lockRes.holder,
+      };
+    }
+    runToken = lockRes.run_token;
   }
-
-  const runToken = lockRes.run_token;
   const requestFile = cancelPath(stateDir, runToken);
   const controller = new AbortController();
   const poll = setInterval(() => {
@@ -558,7 +579,10 @@ export async function executeRunOrder(orderFilePath, { runtime, projectsConfig, 
           auth,
           signal: controller.signal,
           onPid: (pid) => {
-            updateLockPid(stateDir, project.project_id, order.task_id, runToken, pid);
+            if (!usingHeldLock) {
+              updateLockPid(stateDir, project.project_id, order.task_id, runToken, pid);
+            }
+            baseRecord.codex_pid = pid;
             attempt.status = 'running';
             writeTaskRecord(stateDir, baseRecord);
           },
@@ -839,7 +863,7 @@ export async function executeRunOrder(orderFilePath, { runtime, projectsConfig, 
     } catch {
       // Ignore cleanup error
     }
-    if (statusToSet !== 'unknown_needs_reconcile') {
+    if (!usingHeldLock && statusToSet !== 'unknown_needs_reconcile') {
       releaseWorkspaceLock(stateDir, project.project_id, order.task_id, runToken);
     }
   }
@@ -928,16 +952,20 @@ export async function executeVerifyTask(taskId, { runtime, projectsConfig }) {
   }
 }
 
-export function executeApplyTask(taskId, { runtime, projectsConfig }) {
+export function executeApplyTask(taskId, { runtime, projectsConfig, heldLock = null }) {
   validateTaskId(taskId);
   const stateDir = runtime.state_dir;
   const pre = readTaskRecord(stateDir, taskId);
   if (!pre) throw new Error(`Task not found: ${taskId}`);
   const project = resolveProject(pre.project_id, 'implement', projectsConfig, null, runtime);
 
-  const lockRes = acquireWorkspaceLock(stateDir, project.project_id, taskId, 'apply');
-  if (!lockRes.acquired) {
-    return { busy: true, reconcile_required: lockRes.reconcile_required, holder: lockRes.holder };
+  const usingHeldLock = heldLock ? verifyHeldLock(stateDir, project.project_id, heldLock) : false;
+  let lockRes = null;
+  if (!usingHeldLock) {
+    lockRes = acquireWorkspaceLock(stateDir, project.project_id, taskId, 'apply');
+    if (!lockRes.acquired) {
+      return { busy: true, reconcile_required: lockRes.reconcile_required, holder: lockRes.holder };
+    }
   }
   try {
     const rec = readTaskRecord(stateDir, taskId);
@@ -957,7 +985,9 @@ export function executeApplyTask(taskId, { runtime, projectsConfig }) {
     writeTaskRecord(stateDir, rec);
     return { busy: false, applied, record: rec };
   } finally {
-    releaseWorkspaceLock(stateDir, project.project_id, taskId, lockRes.run_token);
+    if (!usingHeldLock && lockRes) {
+      releaseWorkspaceLock(stateDir, project.project_id, taskId, lockRes.run_token);
+    }
   }
 }
 
@@ -1275,6 +1305,23 @@ async function main() {
         { runtime }
       );
       return print(res, 0);
+    }
+
+    if (cmd === 'parallel' && argv[1]) {
+      const { executeParallelBatch } = await import('./parallel-scheduler.mjs');
+      const spec = JSON.parse(fs.readFileSync(path.resolve(argv[1]), 'utf8'));
+      for (let i = 2; i < argv.length; i++) {
+        if (argv[i] === '--concurrency' && argv[i + 1]) spec.max_concurrency = Number(argv[++i]);
+        else if (argv[i] === '--auto-apply') spec.auto_apply = true;
+        else if (argv[i] === '--fail-fast') spec.fail_fast = true;
+        else if (argv[i] === '--compact') spec.compact = true;
+      }
+      const res = await executeParallelBatch(spec, {
+        runtime,
+        projectsConfig,
+        approveElevated: argv.includes('--approve-elevated'),
+      });
+      return print(res, res.ok ? 0 : 1);
     }
 
     if (cmd === 'ui') {

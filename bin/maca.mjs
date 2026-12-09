@@ -28,6 +28,7 @@ Runtime & Interfaces:
 
 Work Orders & Operations:
   maca run <order.json>               Execute a review or implement work order
+  maca parallel <batch.json> [opts]   Execute multiple disjoint worktrees concurrently (--concurrency, --auto-apply)
   maca verify <task_id>               Re-verify an isolated worktree candidate
   maca apply <task_id>                Transactionally apply verified allowlist changes
   maca integrate <project> <spec>     Run cross-module integration gate on an isolated snapshot

@@ -15,6 +15,7 @@ import {
   executeUsageEstimate,
 } from './cli.mjs';
 import { loadProjectsConfig, loadRuntimeConfig } from './config.mjs';
+import { executeParallelBatch } from './parallel-scheduler.mjs';
 import { resolveProject } from './registry.mjs';
 import { buildCompactResult } from './summary.mjs';
 import {
@@ -261,6 +262,29 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'codex_parallel_run',
+    description: 'Execute multiple disjoint-scope review/implement work orders concurrently in isolated git worktrees (supports mixed adapters/models). Rejects overlapping allowed_changes before spawning any worker.',
+    inputSchema: {
+      type: 'object',
+      required: ['orders'],
+      properties: {
+        batch_id: { type: 'string', description: 'Optional batch identifier (alphanumeric, -, _, internal .).' },
+        max_concurrency: { type: 'integer', minimum: 1, maximum: 6, description: 'Max concurrent worktrees (default 3, max 6).' },
+        auto_apply: { type: 'boolean', description: 'If true, sequentially apply all implement tasks only when 100% verify cleanly.' },
+        fail_fast: { type: 'boolean', description: 'If true, skip remaining queued tasks after the first failure.' },
+        compact: { type: 'boolean', description: 'Return compact summaries per task.' },
+        orders: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 20,
+          items: { type: 'object' },
+          description: 'List of review/implement work orders with disjoint allowed_changes.',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 const ALL_TOOLS = [
@@ -409,6 +433,40 @@ async function dispatchTool(rawName, args, configOpts, onProgress = null) {
     );
   }
 
+  if (name === 'codex_parallel_run') {
+    const rawOrders = Array.isArray(args.orders) ? args.orders : [];
+    const preparedOrders = rawOrders.map((o) => {
+      if (!o || typeof o !== 'object') return o;
+      const mode = o.mode || 'review';
+      const orderCopy = { ...o, mode };
+      // Never allow MCP to grant elevated reasoning approval or skip implement verification
+      delete orderCopy.approve_elevated;
+      if (mode === 'implement') {
+        orderCopy.allow_empty_verify = false;
+        const proj = resolveProject(orderCopy.project_id, 'implement', projectsConfig, orderCopy.allowed_changes, runtime);
+        checkRegisteredCommands(orderCopy.verify_commands, proj.mcp_check_argv);
+        if (!orderCopy.base_commit) {
+          orderCopy.base_commit = resolveHeadSha(runtime, proj.root_path);
+        }
+      } else if (mode === 'review' && orderCopy.project_id && !orderCopy.base_commit) {
+        const proj = resolveProject(orderCopy.project_id, 'review', projectsConfig, null, runtime);
+        orderCopy.base_commit = resolveHeadSha(runtime, proj.root_path);
+      }
+      return orderCopy;
+    });
+    return executeParallelBatch(
+      {
+        batch_id: args.batch_id,
+        max_concurrency: args.max_concurrency,
+        auto_apply: booleanFlag(args.auto_apply, 'auto_apply') === true,
+        fail_fast: booleanFlag(args.fail_fast, 'fail_fast') === true,
+        compact: booleanFlag(args.compact, 'compact') === true,
+        orders: preparedOrders,
+      },
+      { runtime, projectsConfig, onProgress, approveElevated: false }
+    );
+  }
+
   throw new Error(`Unknown tool: ${name}`);
 }
 
@@ -493,11 +551,13 @@ function startMcpServer(configOpts) {
         const result = await dispatchTool(toolName, toolArgs, configOpts, onProgress);
         const isErr =
           Boolean(result?.busy) ||
+          Boolean(result?.conflict_detected) ||
           Boolean(result?.cooldown_blocked) ||
           Boolean(result?.elevated_approval_required) ||
           Boolean(result?.launch_budget_exceeded) ||
           Boolean(result?.profile_not_allowed) ||
           Boolean(result?.missing_detail) ||
+          (canonName === 'codex_parallel_run' && result?.ok === false) ||
           (result?.record && ['failed', 'timed_out', 'auth_required', 'rate_limited', 'model_unsupported', 'verify_failed', 'unknown_needs_reconcile'].includes(result.record.status)) ||
           (result?.confirm && !result.confirm.confirmed) ||
           result?.health === 'fail';

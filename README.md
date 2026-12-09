@@ -1,4 +1,4 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.3)
+# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.4)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -97,7 +97,7 @@ npm run ui
   - 24 小时重度 `deep` 次数默认上限为 4 次（跨项目原子占槽）；`astra/xhigh`、任意模型 `max` 及超限调用需要人工通过本地 CLI `--approve-elevated` 放行；策略层硬禁用 `ultra`。
 - **额度熔断、窗口校准与用量预估**：遇到 `429 / rate_limited` 自动进入冷却熔断且不扣代码重试次数；`maca estimate` / `codex_estimate_usage` 可基于历史工单和账户窗口采样（自动剥离账号标识）估算单工单或多里程碑消耗。API Key 回退默认关闭（`auth.allow_api_key_fallback: false`），避免产生意外账单。
 - **紧凑摘要与按次日志留档**：传入 `--compact` 或 `compact: true` 时在本地确定性裁剪返回结果（实测平均减少约 75% UTF-8 传输体积），自动脱敏 `Bearer` / `sk-` 凭证；每次尝试独立保存在 `state/tasks/<task_id>.attempts/`，随时可按 `attempt_id` 回查。
-- **本地双语面板与只写密钥库**：`maca ui` 启动仅监听 `127.0.0.1` 的零依赖状态面板，提供三角色配方切换、一键复制给 AI 自动完成主控端接入的提示词，以及只写不回显的本地 API Key 录入（写入 `config/secrets.env`）。
+- **本地双语面板与只写密钥库（v2.4 新增并行批次可视化）**：`maca ui` 启动仅监听 `127.0.0.1` 的零依赖状态面板，提供三角色配方切换、**并行批次进度与单任务明细查看**、**隔离 Worktree 预览与一键安全清理**、一键复制给 AI 自动完成主控端接入的提示词，以及只写不回显的本地 API Key 录入（写入 `config/secrets.env`）。
 
 ---
 
@@ -135,7 +135,7 @@ maca demo
 - `scripts/` — 自动安装与宿主配置生成（`setup.mjs`）、跨版本测试入口（`run-tests.mjs`）、指标统计与对照实验脚本
 - `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
 - `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与对照实验说明
-- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 61 项，`npm test`）
+- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 64 项，`npm test`）
 
 ## 开源协议
 

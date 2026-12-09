@@ -74,6 +74,7 @@
     <button class="tab active" data-tab="overview" id="tOverview"></button>
     <button class="tab" data-tab="roles" id="tRoles"></button>
     <button class="tab" data-tab="tasks" id="tTasks"></button>
+    <button class="tab" data-tab="parallel" id="tParallel"></button>
     <button class="tab" data-tab="hosts" id="tHosts"></button>
   </nav>
 
@@ -188,6 +189,46 @@
       </div>
     </section>
 
+    <section id="tab-parallel" class="hidden">
+      <div class="kpi-grid" id="parallelKpis"></div>
+
+      <div class="card">
+        <h3 id="hBatches"></h3>
+        <table>
+          <thead><tr id="batchThead"></tr></thead>
+          <tbody id="batchRows"></tbody>
+        </table>
+      </div>
+
+      <div class="card hidden" id="batchDetailCard" style="margin-top:16px">
+        <div class="between" style="margin-bottom:10px">
+          <h3 id="batchDetailTitle" style="margin:0">Batch Detail</h3>
+          <button class="btn secondary" style="padding:4px 10px;font-size:12.5px" onclick="document.getElementById('batchDetailCard').classList.add('hidden')">✕</button>
+        </div>
+        <table>
+          <thead><tr id="batchTaskThead"></tr></thead>
+          <tbody id="batchTaskRows"></tbody>
+        </table>
+        <pre id="batchDetailPre" style="margin-top:12px;max-height:260px"></pre>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="between" style="margin-bottom:12px">
+          <h3 style="margin:0" id="hWorkspaces"></h3>
+          <div class="row">
+            <label class="muted" style="cursor:pointer"><input type="checkbox" id="chkIncludeFailed" /> <span id="lblIncludeFailed"></span></label>
+            <button class="btn secondary" id="btnCleanupDry" onclick="runCleanup(true)"></button>
+            <button class="btn" id="btnCleanupRun" onclick="runCleanup(false)"></button>
+          </div>
+        </div>
+        <div id="cleanupMsg" class="muted" style="margin-bottom:10px"></div>
+        <table>
+          <thead><tr id="wsThead"></tr></thead>
+          <tbody id="wsRows"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section id="tab-hosts" class="hidden">
       <div class="card">
         <h3 id="hHostWizard"></h3>
@@ -261,6 +302,8 @@
     let LANG = localStorage.getItem('maca_lang') === 'en' ? 'en' : 'zh';
     let OVERVIEW = null;
     let TASKS = [];
+    let BATCHES = [];
+    let WORKSPACE_STATE = { workspaces: [], locks: [], cleanable_count: 0 };
     let CURRENT_HOST = null;
     let ACTIVE_HOST_KEY = 'codex';
 
@@ -274,6 +317,7 @@
         tOverview: '双端总览',
         tRoles: '角色配方',
         tTasks: '任务与验收',
+        tParallel: '并行批次与工作区',
         tHosts: '宿主接入',
         ctrlTitle: 'Controller 主控',
         ctrlSub: '负责规划拆解、工单派发与最终集成确认',
@@ -339,6 +383,26 @@
         copiedSnip: '已复制配置片段',
         copyFail: '复制失败，请手动选中复制',
         metaLine: (f, c) => `目标文件: ${f}  |  一键命令: ${c}`,
+        kpiBatches: '并行批次数',
+        kpiParPassed: '并行通过任务',
+        kpiParApplied: '自动落盘任务',
+        kpiCleanable: '可清理 Worktree',
+        hBatches: '多智能体并行 Worktree 批次记录（maca parallel / maca_parallel_run）',
+        batchCols: ['Batch ID', '状态', '并发度', '通过 / 总数', '自动落盘', '耗时', '详情'],
+        batchTaskCols: ['Task ID', '项目', '模式', 'Adapter', '状态', '备注 / 错误'],
+        noBatches: '暂无并行批次记录（运行 maca parallel 或 maca_parallel_run 后会在此展示）',
+        btnInspect: '查看明细',
+        hWorkspaces: '隔离 Worktree 与安全清理（绝不触碰 running 或待核对任务）',
+        lblIncludeFailed: '包含失败任务',
+        btnCleanupDry: '预览可清理项',
+        btnCleanupRun: '一键清理已完成 Worktree',
+        wsCols: ['Worktree 目录', 'Task ID', '项目', '模式', '状态', '保护状态'],
+        noWorkspaces: '当前没有残留的隔离 Worktree 目录',
+        wsProtected: '受保护',
+        wsCleanable: '可清理',
+        cleanupDryRes: (n) => `预览完成：发现 ${n} 个可安全清理的 Worktree。`,
+        cleanupDoneRes: (n) => `清理完成：已移除 ${n} 个已完成 Worktree 并执行 git worktree prune。`,
+        cleanupFail: (e) => `清理失败: ${e}`,
       },
       en: {
         hdrSub: 'Local Delivery Gate Dashboard · Loopback 127.0.0.1 Only · Zero Secret Exposure',
@@ -349,6 +413,7 @@
         tOverview: 'Overview',
         tRoles: 'Roles & Presets',
         tTasks: 'Tasks & Evidence',
+        tParallel: 'Parallel & Workspaces',
         tHosts: 'Host Setup',
         ctrlTitle: 'Controller',
         ctrlSub: 'Plans scope, dispatches work orders, and approves final integration',
@@ -414,6 +479,26 @@
         copiedSnip: 'Snippet copied',
         copyFail: 'Copy failed — please copy manually',
         metaLine: (f, c) => `Target file: ${f}  |  CLI generator: ${c}`,
+        kpiBatches: 'Parallel Batches',
+        kpiParPassed: 'Parallel Tasks Passed',
+        kpiParApplied: 'Auto-Applied Tasks',
+        kpiCleanable: 'Cleanable Worktrees',
+        hBatches: 'Parallel Worktree Batches (maca parallel / maca_parallel_run)',
+        batchCols: ['Batch ID', 'Status', 'Concurrency', 'Passed / Total', 'Auto-Apply', 'Duration', 'Details'],
+        batchTaskCols: ['Task ID', 'Project', 'Mode', 'Adapter', 'Status', 'Notes / Error'],
+        noBatches: 'No parallel batches recorded yet (run maca parallel or maca_parallel_run).',
+        btnInspect: 'Inspect',
+        hWorkspaces: 'Isolated Worktrees & Safe Cleanup (Never touches running or reconcile tasks)',
+        lblIncludeFailed: 'Include failed tasks',
+        btnCleanupDry: 'Dry-Run Preview',
+        btnCleanupRun: 'Clean Finished Worktrees',
+        wsCols: ['Worktree', 'Task ID', 'Project', 'Mode', 'Status', 'Protection'],
+        noWorkspaces: 'No leftover isolated worktrees.',
+        wsProtected: 'Protected',
+        wsCleanable: 'Cleanable',
+        cleanupDryRes: (n) => `Dry-run: ${n} worktree(s) eligible for safe cleanup.`,
+        cleanupDoneRes: (n) => `Cleanup complete: removed ${n} finished worktree(s) and pruned git metadata.`,
+        cleanupFail: (e) => `Cleanup failed: ${e}`,
       },
     };
 
@@ -435,6 +520,7 @@
       document.getElementById('tOverview').textContent = t('tOverview');
       document.getElementById('tRoles').textContent = t('tRoles');
       document.getElementById('tTasks').textContent = t('tTasks');
+      document.getElementById('tParallel').textContent = t('tParallel');
       document.getElementById('tHosts').textContent = t('tHosts');
       document.getElementById('hAdapters').textContent = t('hAdapters');
       document.getElementById('lblAllAdapters').textContent = t('lblAllAdapters');
@@ -460,6 +546,14 @@
       document.getElementById('btnDelSecret').textContent = t('btnDelSecret');
       document.getElementById('hTasks').textContent = t('hTasks');
       document.getElementById('taskThead').innerHTML = t('taskCols').map(c => `<th>${c}</th>`).join('');
+      document.getElementById('hBatches').textContent = t('hBatches');
+      document.getElementById('batchThead').innerHTML = t('batchCols').map(c => `<th>${c}</th>`).join('');
+      document.getElementById('batchTaskThead').innerHTML = t('batchTaskCols').map(c => `<th>${c}</th>`).join('');
+      document.getElementById('hWorkspaces').textContent = t('hWorkspaces');
+      document.getElementById('lblIncludeFailed').textContent = t('lblIncludeFailed');
+      document.getElementById('btnCleanupDry').textContent = t('btnCleanupDry');
+      document.getElementById('btnCleanupRun').textContent = t('btnCleanupRun');
+      document.getElementById('wsThead').innerHTML = t('wsCols').map(c => `<th>${c}</th>`).join('');
       document.getElementById('hHostWizard').textContent = t('hHostWizard');
       document.getElementById('hAutoPrompt').textContent = t('hAutoPrompt');
       document.getElementById('subAutoPrompt').textContent = t('subAutoPrompt');
@@ -479,7 +573,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        ['overview', 'roles', 'tasks', 'hosts'].forEach(id => {
+        ['overview', 'roles', 'tasks', 'parallel', 'hosts'].forEach(id => {
           document.getElementById('tab-' + id).classList.toggle('hidden', id !== btn.dataset.tab);
         });
       });
@@ -598,15 +692,106 @@
           <td>${(tk.attempt_ids || []).map(aid => `<button class="btn secondary" style="padding:4px 8px;font-size:12px;margin-right:4px" onclick="inspectAttempt('${tk.task_id}','${aid}')">${aid}</button>`).join('') || '-'}</td>
         </tr>
       `).join('');
+
+      renderParallelAndWorkspaces();
+    }
+
+    function renderParallelAndWorkspaces() {
+      const totalPassed = BATCHES.reduce((sum, b) => sum + (b.summary?.passed || 0), 0);
+      const totalApplied = BATCHES.reduce((sum, b) => sum + (b.summary?.applied || 0), 0);
+      const cleanable = WORKSPACE_STATE.cleanable_count || 0;
+      document.getElementById('parallelKpis').innerHTML = `
+        <div class="kpi"><div class="k-label">${t('kpiBatches')}</div><div class="k-val">${BATCHES.length}</div></div>
+        <div class="kpi"><div class="k-label">${t('kpiParPassed')}</div><div class="k-val" style="color:var(--ok)">${totalPassed}</div></div>
+        <div class="kpi"><div class="k-label">${t('kpiParApplied')}</div><div class="k-val" style="color:var(--accent)">${totalApplied}</div></div>
+        <div class="kpi"><div class="k-label">${t('kpiCleanable')}</div><div class="k-val" style="color:${cleanable > 0 ? 'var(--warn)' : 'var(--ok)'}">${cleanable}</div></div>
+      `;
+
+      document.getElementById('batchRows').innerHTML = BATCHES.length
+        ? BATCHES.map(b => {
+          const pillCls = b.reconcile_required ? 'err' : (b.ok ? 'ok' : 'warn');
+          const pillTxt = b.reconcile_required ? 'RECONCILE' : (b.ok ? 'OK' : 'PARTIAL / FAILED');
+          const sum = b.summary || {};
+          return `
+            <tr>
+              <td><strong>${b.batch_id}</strong></td>
+              <td><span class="pill ${pillCls}">${pillTxt}</span></td>
+              <td>${b.max_concurrency ?? '-'}</td>
+              <td>${sum.passed || 0} / ${sum.total || 0}</td>
+              <td>${b.auto_apply ? (sum.applied || 0) + ' applied' : 'off'}</td>
+              <td>${b.duration_ms != null ? (b.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
+              <td><button class="btn secondary" style="padding:4px 10px;font-size:12.5px" onclick="inspectBatch('${b.batch_id}')">${t('btnInspect')}</button></td>
+            </tr>
+          `;
+        }).join('')
+        : `<tr><td colspan="7" class="muted">${t('noBatches')}</td></tr>`;
+
+      const wsList = WORKSPACE_STATE.workspaces || [];
+      document.getElementById('wsRows').innerHTML = wsList.length
+        ? wsList.map(w => `
+          <tr>
+            <td><code>${w.name}</code></td>
+            <td>${w.task_id || '-'}</td>
+            <td>${w.project_id || '-'}</td>
+            <td>${w.mode || '-'}</td>
+            <td><span class="pill ${statusClass(w.status)}">${w.status}</span></td>
+            <td><span class="pill ${w.protected ? 'err' : 'info'}">${w.protected ? t('wsProtected') : t('wsCleanable')}</span></td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" class="muted">${t('noWorkspaces')}</td></tr>`;
+    }
+
+    async function inspectBatch(batchId) {
+      const res = await fetch('/api/batches/' + encodeURIComponent(batchId)).then(r => r.json());
+      const card = document.getElementById('batchDetailCard');
+      card.classList.remove('hidden');
+      document.getElementById('batchDetailTitle').textContent = `Batch · ${batchId}`;
+      const results = res.batch?.results || [];
+      document.getElementById('batchTaskRows').innerHTML = results.map(r => `
+        <tr>
+          <td><strong>${r.task_id || '-'}</strong></td>
+          <td>${r.project_id || '-'}</td>
+          <td>${r.mode || '-'}</td>
+          <td>${r.adapter || '-'}</td>
+          <td><span class="pill ${statusClass(r.status)}">${r.status || '-'}</span></td>
+          <td class="muted">${r.error || (r.skipped ? 'skipped_fail_fast' : (r.applied ? 'applied' : ''))}</td>
+        </tr>
+      `).join('');
+      document.getElementById('batchDetailPre').textContent = JSON.stringify(res.batch || res, null, 2);
+    }
+
+    async function runCleanup(dryRun) {
+      const includeFailed = Boolean(document.getElementById('chkIncludeFailed')?.checked);
+      const el = document.getElementById('cleanupMsg');
+      const r = await fetch('/api/cleanup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-MACA-Token': TOKEN },
+        body: JSON.stringify({ dry_run: dryRun, include_failed: includeFailed }),
+      });
+      const res = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+      if (r.ok && res.ok) {
+        el.style.color = 'var(--ok)';
+        el.textContent = dryRun
+          ? t('cleanupDryRes')((res.candidates || []).length)
+          : t('cleanupDoneRes')((res.cleaned || []).length);
+      } else {
+        el.style.color = 'var(--err)';
+        el.textContent = t('cleanupFail')(res.error || `HTTP ${r.status}`);
+      }
+      await refreshAll();
     }
 
     async function refreshAll() {
-      const [ov, tk] = await Promise.all([
+      const [ov, tk, bt, ws] = await Promise.all([
         fetch('/api/overview').then(r => r.json()),
         fetch('/api/tasks?limit=30').then(r => r.json()),
+        fetch('/api/batches?limit=30').then(r => r.json()).catch(() => ({ batches: [] })),
+        fetch('/api/workspaces').then(r => r.json()).catch(() => ({ workspaces: [], locks: [], cleanable_count: 0 })),
       ]);
       OVERVIEW = ov;
       TASKS = tk.tasks || [];
+      BATCHES = bt.batches || [];
+      WORKSPACE_STATE = ws;
       renderAllData();
     }
 

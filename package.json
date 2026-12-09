@@ -1,6 +1,6 @@
 {
   "name": "maca-orchestrator",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "type": "module",
   "description": "Zero-dependency Node.js Multi-Agent Delivery Gate & MCP Orchestrator — isolated git worktrees, independent verification, transactional allowlist patching, and cross-module integration gates across Codex, Claude Code, DeepSeek Harness, and OpenAI-compatible APIs.",
   "license": "MIT",

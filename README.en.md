@@ -1,4 +1,4 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.3)
+# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.4)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -100,7 +100,7 @@ npm run ui
 - **Dynamic Codex Model Catalog, Routing Tiers & Quota Circuit Breaker**: Separated review (`gpt-6.2-astra/medium` or `high`) vs. execution (`gpt-6.2-sol/high` or `xhigh`) tiers, 24h `deep` atomic cap, L4 `--approve-elevated` gate, hard-blocked `ultra`, automatic `429` cooldown, and opt-in API fallback (disabled by default).
 - **Compact Return Summaries & Per-Attempt Log Index**: Deterministic local `--compact` summaries (~75% smaller UTF-8 payloads) with credential redaction and independent per-attempt logs under `state/tasks/<task_id>.attempts/`.
 - **Account Window Calibration & Estimation**: `maca estimate` / `codex_estimate_usage` calibrates 5h/7d ChatGPT Plus window deltas (stripping all account identifiers) for single-order and multi-milestone planning.
-- **Zero-Dependency Local Bilingual Dashboard (`maca ui`)**: Loopback-only (`127.0.0.1`) status UI with role presets, one-click AI auto-setup prompts, and a write-only local API key vault (`config/secrets.env`).
+- **Zero-Dependency Local Bilingual Dashboard (`maca ui` v2.4)**: Loopback-only (`127.0.0.1`) status UI with role presets, **Parallel Batches & Workspaces inspector**, **dry-run & one-click safe worktree cleanup**, one-click AI auto-setup prompts, and a write-only local API key vault (`config/secrets.env`).
 
 ---
 
@@ -133,7 +133,7 @@ maca demo
 - `plugin/` — Portable Antigravity Plugin source (`plugin.json`, `mcp_config.template.json`, `SKILL.md`)
 - `scripts/` — Setup & host config generator (`setup.mjs`), portable test runner (`run-tests.mjs`), metrics & workflow comparison tools
 - `examples/` — Zero-quota cross-module contract-mismatch demo (`contract-mismatch-demo/`)
-- `tests/` — Automated unit, integration, security, parallel scheduling, and tarball smoke tests (61 tests, `npm test`)
+- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (64 tests, `npm test`)
 
 ## License
 

@@ -18,7 +18,13 @@ import {
 } from './config.mjs';
 import { getQuotaStatus, normalizeRuntimePolicy, resolveExecutionProfile, resolveRoleBinding, ROLE_PRESETS } from './policy.mjs';
 import { buildCompactResult, readAttemptDetail } from './summary.mjs';
-import { atomicWriteJson, validateTaskId } from './workspace-manager.mjs';
+import {
+  atomicWriteJson,
+  cleanupWorkspaces,
+  readLockHolder,
+  readTaskRecord,
+  validateTaskId,
+} from './workspace-manager.mjs';
 
 const UI_HTML_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ui', 'index.html');
 const MAX_BODY_BYTES = 64 * 1024;
@@ -259,6 +265,103 @@ function listRecentTasks(stateDir, limit = 30) {
   }
   items.sort((a, b) => (Date.parse(b.started_at || '') || 0) - (Date.parse(a.started_at || '') || 0));
   return items.slice(0, Math.max(1, Math.min(100, Number(limit) || 30)));
+}
+
+function listRecentBatches(stateDir, limit = 30) {
+  const batchesDir = path.join(stateDir, 'batches');
+  if (!fs.existsSync(batchesDir)) return [];
+  const items = [];
+  for (const ent of fs.readdirSync(batchesDir, { withFileTypes: true })) {
+    if (!ent.isFile() || !ent.name.endsWith('.json')) continue;
+    try {
+      const rec = JSON.parse(fs.readFileSync(path.join(batchesDir, ent.name), 'utf8'));
+      if (!rec || !rec.batch_id) continue;
+      items.push({
+        batch_id: rec.batch_id,
+        ok: Boolean(rec.ok),
+        started_at: rec.started_at || null,
+        finished_at: rec.finished_at || null,
+        duration_ms: rec.duration_ms ?? null,
+        max_concurrency: rec.max_concurrency ?? null,
+        auto_apply: Boolean(rec.auto_apply),
+        fail_fast: Boolean(rec.fail_fast),
+        reconcile_required: Boolean(rec.reconcile_required),
+        summary: rec.summary || { total: 0, passed: 0, failed: 0, skipped: 0, applied: 0 },
+        applied_tasks: Array.isArray(rec.applied_tasks) ? rec.applied_tasks : [],
+        apply_skipped_reason: rec.apply_skipped_reason || null,
+        tasks: (Array.isArray(rec.results) ? rec.results : []).map((r) => ({
+          task_id: r?.task_id || null,
+          project_id: r?.project_id || null,
+          mode: r?.mode || null,
+          adapter: r?.adapter || null,
+          status: r?.status || null,
+          passed: Boolean(r?.passed),
+          skipped: Boolean(r?.skipped),
+          error: r?.error || null,
+        })),
+      });
+    } catch {
+      // Skip malformed batch file
+    }
+  }
+  items.sort((a, b) => (Date.parse(b.started_at || '') || 0) - (Date.parse(a.started_at || '') || 0));
+  return items.slice(0, Math.max(1, Math.min(100, Number(limit) || 30)));
+}
+
+function readBatchDetail(stateDir, batchId) {
+  validateTaskId(batchId);
+  const p = path.join(stateDir, 'batches', `${batchId}.json`);
+  if (!fs.existsSync(p)) return { ok: false, error: `Batch not found: ${batchId}` };
+  return { ok: true, batch: JSON.parse(fs.readFileSync(p, 'utf8')) };
+}
+
+function listWorkspaceState(stateDir, projectsConfig, gitExe) {
+  const wsDir = path.join(stateDir, 'workspaces');
+  const workspaces = [];
+  if (fs.existsSync(wsDir)) {
+    for (const ent of fs.readdirSync(wsDir, { withFileTypes: true })) {
+      if (!ent.isDirectory()) continue;
+      const taskId = ent.name.replace(/-r\d+$/, '');
+      let rec = null;
+      try {
+        rec = readTaskRecord(stateDir, taskId);
+      } catch {
+        rec = null;
+      }
+      const status = rec?.status || 'orphan';
+      const protectedWs = status === 'running' || status === 'unknown_needs_reconcile';
+      workspaces.push({
+        name: ent.name,
+        task_id: rec?.task_id || taskId,
+        project_id: rec?.project_id || null,
+        mode: rec?.mode || null,
+        status,
+        protected: protectedWs,
+        path: path.join(wsDir, ent.name),
+      });
+    }
+  }
+
+  const locksDir = path.join(stateDir, 'locks');
+  const locks = [];
+  if (fs.existsSync(locksDir)) {
+    for (const ent of fs.readdirSync(locksDir, { withFileTypes: true })) {
+      if (!ent.isFile() || !ent.name.endsWith('.lock.json')) continue;
+      const projectId = ent.name.replace(/\.lock\.json$/, '');
+      const holder = readLockHolder(stateDir, projectId);
+      locks.push({ project_id: projectId, holder });
+    }
+  }
+
+  let dryRunCount = 0;
+  try {
+    const dry = cleanupWorkspaces({ gitExe, stateDir, projectsConfig, dryRun: true });
+    dryRunCount = Array.isArray(dry.candidates) ? dry.candidates.length : 0;
+  } catch {
+    dryRunCount = 0;
+  }
+
+  return { workspaces, locks, cleanable_count: dryRunCount };
 }
 
 function buildHostSnippet(host, repoRoot, nodeExe, roles = null) {
@@ -596,6 +699,46 @@ export async function startUiServer({
         const { rt } = getLiveConfig();
         const limit = Number(urlObj.searchParams.get('limit') || 30);
         return sendJson(res, 200, { tasks: listRecentTasks(rt.state_dir, limit) });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/batches') {
+        const { rt } = getLiveConfig();
+        const limit = Number(urlObj.searchParams.get('limit') || 30);
+        return sendJson(res, 200, { batches: listRecentBatches(rt.state_dir, limit) });
+      }
+
+      const batchMatch = pathname.match(/^\/api\/batches\/([^/]+)$/);
+      if (req.method === 'GET' && batchMatch) {
+        const { rt } = getLiveConfig();
+        const batchId = decodeURIComponent(batchMatch[1]);
+        const detail = readBatchDetail(rt.state_dir, batchId);
+        return sendJson(res, detail.ok ? 200 : 404, detail);
+      }
+
+      if (req.method === 'GET' && pathname === '/api/workspaces') {
+        const { rt, pj } = getLiveConfig();
+        return sendJson(res, 200, listWorkspaceState(rt.state_dir, pj, rt.git_exe));
+      }
+
+      if (req.method === 'POST' && pathname === '/api/cleanup') {
+        const supplied = req.headers['x-maca-token'];
+        if (typeof supplied !== 'string' || supplied !== token) {
+          return sendJson(res, 403, { error: 'Invalid or missing X-MACA-Token' });
+        }
+        const { rt, pj } = getLiveConfig();
+        const body = await readJsonBody(req);
+        const includeFailed = body?.include_failed === true;
+        const dryRun = body?.dry_run === true;
+        const projectId = typeof body?.project_id === 'string' && body.project_id.trim() ? body.project_id.trim() : null;
+        const result = cleanupWorkspaces({
+          gitExe: rt.git_exe,
+          stateDir: rt.state_dir,
+          projectsConfig: pj,
+          projectId,
+          includeFailed,
+          dryRun,
+        });
+        return sendJson(res, 200, { ok: true, ...result });
       }
 
       const attemptMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/attempts\/([^/]+)$/);

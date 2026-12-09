@@ -3,176 +3,140 @@
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
 
-**English** | [简体中文](README.zh-CN.md)
+**简体中文** | [English](README.en.md)
 
-Zero-dependency Node.js **Multi-Agent Delivery Gate**, independent verifier, and MCP orchestrator that lets **any MCP controller host** (Codex / GPT, Claude Code, Cursor, Google Antigravity) safely coordinate **any review & execution AI** (`codex-cli`, `claude-code`, DeepSeek Harness `dsh-cli`, and `openai-compat` for DeepSeek/Qwen/GLM/Ollama).
+MACA 是一个零第三方依赖的 Node.js 多智能体编排与工程交付门禁工具。它运行在任意支持 MCP 的主控端（Codex / GPT、Claude Code、Cursor、Google Antigravity）之下，用来调度多个审查与编码后端（`codex-cli`、`claude-code`、DeepSeek Harness `dsh-cli`，以及覆盖 DeepSeek / Qwen / GLM / Ollama 的 `openai-compat`）。
 
-Instead of blindly trusting model self-reports or granting unrestricted disk access, every delegation runs through an isolated `git worktree`, an independent filesystem-vs-baseline audit, snapshot verification, transactional allowlist patching, and a real cross-module integration gate.
+实际用多模型写代码时，最容易出问题的地方往往不在生成速度，而在落盘与联调：模型口头说“测试过了”，实际上改坏了别处文件，或者两个模块各自单测都绿、合到一起字段名对不上。MACA 的做法是把每次编码委派都放进隔离的 `git worktree`，跑完后由编排器自己做文件系统基线比对、快照验收、白名单事务性落盘，最后过一道跨模块集成门禁。
 
 ---
 
-## Architecture
+## 核心工作流与安全边界
 
 ```text
-Antigravity (Planner / Verifier / Integrator)
-   │  uses Skill + thin stdio MCP (`src/mcp-adapter.mjs`, timeoutSeconds: 960)
+主控端（Codex / Claude Code / Cursor / Antigravity）
+   │  通过 stdio MCP（src/mcp-adapter.mjs）或 CLI（maca）下发工单
    ▼
-Core Runner & Guards (`src/*.mjs`)
-   ├─ M1 Registry & Path Guard      : project whitelist, git toplevel check, NTFS junction/ADS guard
-   ├─ M2 Workspace Manager          : atomic run_token locks, disabled git hooks, detached worktree
-   ├─ M3 Codex Runner               : direct binary spawn, UTF-8 stdin, `--ignore-user-config`, process-tree kill
-   ├─ M4 Verifier & Patch Applier   : filesystem-vs-baseline audit, snapshot test run, wx create + rollback
-   └─ M5 Integration Gate           : full-tree content digest + real cross-module smoke/integration tests
+编排与交付门禁（src/*.mjs）
+   ├─ M1 注册表与路径防护      ：仓库白名单、Git 顶层校验、软链 / NTFS 联接点与 ADS 拦截
+   ├─ M2 工作区与并发锁        ：run_token 原子锁、禁用 Git Hook、独立 detached worktree
+   ├─ M3 多后端运行器          ：直接拉起二进制（shell: false）、UTF-8 stdin、跨平台进程树终止
+   ├─ M4 独立验收与事务落盘    ：文件系统基线审计、受测快照绑定、独占创建与失败自动回滚
+   ├─ M5 跨模块集成门禁        ：全树内容摘要校验 + 真实跨模块集成测试
+   └─ P2 并行 Worktree 调度    ：写前作用域冲突检测、多并发隔离工作区与全通过落盘门禁
 ```
 
-### Why `--ignore-user-config --ignore-rules`?
-When Codex CLI runs on a machine that also has the Codex Desktop App installed, default invocations inherit desktop MCP servers and memory stores outside the CLI sandbox. Passing `--ignore-user-config --ignore-rules -c windows.sandbox="elevated" -c forced_login_method="chatgpt"` keeps your ChatGPT Plus OAuth login while isolating each worker run cleanly.
+### 为什么调用 Codex CLI 时强制传 `--ignore-user-config --ignore-rules`？
+如果本机同时装了 Codex 桌面端，直接跑 `codex` 会默认继承桌面端的 MCP 服务和记忆存储，绕开 CLI 沙箱。加上 `--ignore-user-config --ignore-rules`（Windows 下配合 `-c windows.sandbox="elevated"`）后，ChatGPT Plus 登录态照常保留，每次子任务执行彼此干净隔离。
 
 ---
 
-## Prerequisites
+## 运行环境
 
-1. **OS**: **Windows**, **macOS**, or **Linux** (continuously verified on all 3 platforms via GitHub Actions).
-2. **Node.js** `>= 20` (tested on Node 20, 22, and 26; zero third-party npm dependencies).
-3. **Git** (on Windows, portable **MinGit** or **Git for Windows**; on macOS/Linux, system `git`).
-4. **Worker CLI / API** (pick any combination): OpenAI Codex CLI (`npm install -g @openai/codex` + `codex login`), Claude Code (`claude`), DeepSeek Harness (`dsh`), or any OpenAI-compatible API (DeepSeek / Qwen / GLM / Ollama).
+1. **系统**：Windows、macOS、Linux（GitHub Actions 三平台持续验证）。
+2. **Node.js**：`>= 20`（已在 Node 20 / 22 / 26 通过验证，零第三方 npm 依赖）。
+3. **Git**：Windows 可用 MinGit 或 Git for Windows；macOS / Linux 用系统自带 `git`。
+4. **审查 / 执行后端（按需任选）**：OpenAI Codex CLI（`npm install -g @openai/codex` 并 `codex login`）、Claude Code（`claude`）、DeepSeek Harness（`dsh`），或任意 OpenAI 兼容接口（DeepSeek / Qwen / GLM / Ollama）。
 
 ---
 
-## Quick Start (Zero-Clone via `npx` / Global Install, or Git Clone)
+## 快速开始
 
-### Option A: Zero-Clone CLI (`npm` / `npx`)
+### 方式一：通过 `npm` / `npx` 直接运行（免克隆）
 
 ```bash
-# Install globally (or run directly via `npx maca-orchestrator <cmd>`)
+# 全局安装（也可以不安装，直接用 `npx maca-orchestrator <子命令>`）
 npm install -g maca-orchestrator
 
-# Try the zero-quota contract-mismatch verification demo immediately (no Codex login required)
+# 零额度试跑跨模块契约冲突拦截演示（无需先登录 Codex）
 maca demo
 
-# 1. Auto-detect toolchain & initialize ~/.maca/config/*.json + host MCP config
+# 1. 自动探测工具链，生成 ~/.maca/config/*.json 并安装宿主配置
 maca setup
-#    Or generate configs for Codex / Claude Code / Cursor:
-#    maca host codex|claude|cursor
+#    或单独为某个主控端生成接入配置：
+#    maca host codex|claude|cursor|antigravity
 
-# 2. Register a Git repository you want MACA to orchestrate
+# 2. 把需要协作的 Git 仓库加入白名单
 maca register my-app /path/to/my-app --modes review,implement,integrate --shared-dep node_modules
 
-# 3. Verify environment & launch the local bilingual dashboard
+# 3. 检查环境并打开本地中英双语面板
 maca doctor
 maca ui
 ```
 
-> When installed via `npm`/`npx`, MACA stores writable config & state cleanly under `~/.maca/` (override with `MACA_HOME=/custom/dir`), keeping the package directory read-only.
+> 通过 `npm` 或 `npx` 运行时，配置、密钥与任务状态默认存放在 `~/.maca/`（可用环境变量 `MACA_HOME` 指定其他目录），不会写入包安装目录。
 
-### Option B: Local Git Checkout
+### 方式二：源码克隆运行
 
 ```bash
 git clone https://github.com/georgeee817-L/maca-orchestrator.git
 cd maca-orchestrator
 
-# Optional: verify everything works on a fresh clone (no Codex login or config/runtime.json required)
+# 全新克隆即可直接跑通全部测试与零额度演示（无需预先准备 config/runtime.json）
 npm test
 npm run demo:contract
 
-# 1. Auto-detect node/git/codex, generate local config/*.json, and install the host MCP config
+# 初始化本机配置、注册仓库并启动本地面板
 node scripts/setup.mjs
-#    Or generate configs for Codex / Claude Code / Cursor:
-#    node scripts/setup.mjs host codex|claude|cursor
-
-# 2. Register a Git repository you want MACA to orchestrate
-#    (Add `--shared-dep node_modules` so isolated verification snapshots can copy local dependencies)
 node scripts/setup.mjs register my-app /path/to/my-app --modes review,implement,integrate --shared-dep node_modules
-
-# 3. Verify environment & launch the local bilingual dashboard
 node scripts/setup.mjs doctor
 npm run ui
 ```
 
-> **Note**: Local machine files (`config/runtime.json`, `config/projects.json`, `state/`, `scratch/`) are gitignored so your personal paths and task logs are never committed. Templates live in `config/runtime.example.json` and `config/projects.example.json`.
+> 本机配置文件与运行数据（`config/runtime.json`、`config/projects.json`、`config/secrets.env`、`state/`、`scratch/`）均在 `.gitignore` 中，不会被误提交。模板文件见 `config/runtime.example.json` 和 `config/projects.example.json`。
 
 ---
 
-## Capability Profiles, Model Catalog, Quota Cooldown & Auth Fallback (v1.3)
+## 主要能力
 
-- **Dynamic Codex Model Catalog & Aliases (`codex_list_models` / `node src/cli.mjs models`)**: Queries `codex debug models` (with automatic `--bundled` fallback) so any model supported by your Codex CLI / ChatGPT account (`gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna`, etc.) can be inspected and selected dynamically via `model` or shorthand `model_aliases` (`sol`, `astra`, `terra`, `luna`).
-- **Separated Review vs. Execution Routing, Strict `deep` Guard & L4 Escalation (`light` | `standard` | `deep`)**: Profiles distinguish the **review layer** (`codex_review`: `light`/`standard` = `gpt-6.2-astra` `medium`, `deep` = `gpt-6.2-astra` `high`) from the **execution layer** (`codex_implement`: `light` = `gpt-6.2-sol` `high`, `standard` = `gpt-6.2-sol` `xhigh`, `deep` = `gpt-6.2-astra` `medium`). Heavy `deep` runs are capped at `quota.max_deep_runs_24h` (default `4` per 24h), while routine `astra/medium` reviews do not consume the heavy `deep` cap. Elevated combinations (`gpt-6.2-astra` + `xhigh` or any model at `max`) and `deep` runs beyond the 24h budget require explicit user approval via a local CLI order with `--approve-elevated`. `ultra` remains hard-blocked by policy.
-- **Quota Circuit Breaker & 24h Tracking**: `state/quota_state.json` tracks 24h token usage (including `model` and `reasoning_effort`) and arms a temporary ChatGPT cooldown when `429 / rate_limited` occurs (`cooldown_blocked: true` short-circuits repeat hits). Unsupported model errors return `model_unsupported` without consuming code retries. Inspect or clear early with:
-  ```bash
-  node src/cli.mjs models
-  node src/cli.mjs quota
-  node src/cli.mjs quota --reset
-  ```
-- **Per-Task Launch Cap & Allowed Profiles (`quota.max_launches_per_task`, `quota.allowed_profiles`, `order.max_launches`)**: Optional hard boundaries in `config/runtime.json` (both default to `null` for backward compatibility). When `max_launches_per_task` or `order.max_launches` is set (e.g. `1`), initial runs, reworks, and API fallbacks share one atomically persisted launch counter per task, while duplicate non-rework submissions stay idempotent without double-counting. When `allowed_profiles` is set (e.g. `["light", "standard"]`), disallowed profiles and out-of-band model/effort overrides are rejected before spawning Codex.
-- **Compact Return Summaries & Per-Attempt Log Index (`compact: true` / `status --attempt <id>`)**: `codex_review`, `codex_implement`, `codex_status`, and CLI `run --compact` / `status --compact` can return a deterministic, locally generated compact summary (with first actionable error, file locations, and `detail_ref`) without invoking an extra model. Every attempt (`1.1`, `1.2`, `2.1`, `v1`, ...) persists its sanitized detail JSON under `state/tasks/<task_id>.attempts/` so historical runs stay independently readable via `codex_status(task_id, attempt_id)` even after rework.
-- **Account Window Calibration & Multi-Milestone Estimation (`codex_estimate_usage` / `node src/cli.mjs estimate <spec.json> [--live-account]`)**: Queries `codex app-server` `account/rateLimits/read` (stripping all account identifiers) to sample 5-hour (`primary`) and 7-day (`secondary`) ChatGPT Plus window deltas across natural work orders (`quota.sample_account_window: true`), excluding cross-reset, API-fallback, and overlapping-task samples. Supports both single-order and multi-milestone project estimates (`completable_milestones`, `first_bottleneck_stage`, `account_quota_status: sufficient|tight|insufficient|unknown`), plus chronological leave-future-out backtesting.
-- **Multi-Adapter Role Binding & DeepSeek Harness Adapters (`adapter: "codex-cli" | "dsh-cli" | "deepseek-harness"`)**: Profiles and work orders can bind `review` and `implement` to different adapters (e.g. `codex-cli` `gpt-6.2-astra/medium` for review + DeepSeek Harness for implementation). Supports both **`dsh-cli`** (DeepSeek Harness Desktop's `dsh.cmd` headless CLI with direct `shell: false` spawn, `--permission-mode`, and `--session-id` rework) and **`deepseek-harness`** (built-in zero-dependency HTTP API harness with `light`=`deepseek-chat`, `standard`/`deep`=`deepseek-reasoner`, thinking-mode `reasoning_content` preservation, HTTPS/SSRF/redirect defense, and pre-request token reservation).
-- **Tier 3 API Key Fallback Switch (Opt-In, Disabled by Default)**: `config/runtime.example.json` defaults to `auth: { primary: "chatgpt", allow_api_key_fallback: false, api_key_env_var: "OPENAI_API_KEY" }` so ChatGPT Plus users never incur unexpected API billing. Maintainers or CI users who want automatic API fallback can set `allow_api_key_fallback: true` and export `OPENAI_API_KEY`.
+- **三角色解耦与多后端混跑**：支持在本地面板（`maca ui`）或配置中分别指定主控端、审查后端与执行后端。例如用 GPT / Codex 做架构评审，把隔离 worktree 编码交给 DeepSeek Harness（`dsh-cli` / `deepseek-harness`）、Claude Code（`claude-code`）或 Qwen / GLM / Ollama（`openai-compat`）。
+- **多智能体并行 Worktree 调度（v2.3）**：通过 `maca parallel <batch.json>` 或 MCP 工具 `maca_parallel_run` 同时跑最多 6 个隔离 worktree（默认 3 并发）。运行前会先做大小写不敏感的路径重叠与父子前缀检测，存在写冲突时直接拦截；开启 `--auto-apply` 后仅在所有 `implement` 任务全部通过验收时才顺序落盘。
+- **评审层与执行层分级路由**：
+  - 评审层（`maca_review` / `codex_review`）：`light` 与 `standard` 默认走 `gpt-6.2-astra`（`medium`），重度审查（`deep`）走 `gpt-6.2-astra`（`high`）。
+  - 执行层（`maca_implement` / `codex_implement`）：`light` 走 `gpt-6.2-sol`（`high`），`standard` 走 `gpt-6.2-sol`（`xhigh`），`deep` 走 `gpt-6.2-astra`（`medium`）。
+  - 24 小时重度 `deep` 次数默认上限为 4 次（跨项目原子占槽）；`astra/xhigh`、任意模型 `max` 及超限调用需要人工通过本地 CLI `--approve-elevated` 放行；策略层硬禁用 `ultra`。
+- **额度熔断、窗口校准与用量预估**：遇到 `429 / rate_limited` 自动进入冷却熔断且不扣代码重试次数；`maca estimate` / `codex_estimate_usage` 可基于历史工单和账户窗口采样（自动剥离账号标识）估算单工单或多里程碑消耗。API Key 回退默认关闭（`auth.allow_api_key_fallback: false`），避免产生意外账单。
+- **紧凑摘要与按次日志留档**：传入 `--compact` 或 `compact: true` 时在本地确定性裁剪返回结果（实测平均减少约 75% UTF-8 传输体积），自动脱敏 `Bearer` / `sk-` 凭证；每次尝试独立保存在 `state/tasks/<task_id>.attempts/`，随时可按 `attempt_id` 回查。
+- **本地双语面板与只写密钥库**：`maca ui` 启动仅监听 `127.0.0.1` 的零依赖状态面板，提供三角色配方切换、一键复制给 AI 自动完成主控端接入的提示词，以及只写不回显的本地 API Key 录入（写入 `config/secrets.env`）。
 
 ---
 
-## Verification permissions
-
-For MCP implementation and integration, register the exact executable and arguments of each approved check in the local project entry in `config/projects.json`. For example, add `"mcp_check_argv": [["<absolute-node-executable>", "--test", "tests/contract.test.mjs"]]` and list the same executable in `allowed_command_bins`. Read-only review works without a registered command. After running project registration again, check the local entry before dispatching work.
-
-Verification commands run as the orchestrator's Windows user. Their scripts, imports and candidate code require your trust. Use an isolated, least-privileged Windows environment for untrusted projects. A temporary working directory limits accidental edits and does not enforce OS access controls. The verifier copies declared dependency directories and rejects links in the copied tree. Large dependency trees use extra time and disk space.
-
-MCP cannot grant elevated reasoning approval or skip implementation verification. Use a local, operator-approved CLI order for elevated work. Keep task records and logs private.
-
-## Using with Antigravity
-
-`node scripts/setup.mjs` automatically renders `plugin/` into `~/.gemini/config/plugins/codex-orchestrator/` with:
-- `plugin.json`
-- `mcp_config.json` (using resolved absolute paths and `timeoutSeconds: 960`)
-- `skills/codex-orchestrator/SKILL.md` (5-stage workflow: prototype → blind adversarial review → final contract → module-by-module implementation → integration gate)
-
-Open a new conversation in Antigravity and toggle **Codex Orchestrator** under **Customizations / Plugins** if needed.
-
----
-
-## CLI Usage (Direct / Scripted)
+## 常用命令
 
 ```bash
-node src/cli.mjs run orders/my-task.order.json
-node src/cli.mjs estimate orders/my-task.order.json
-node src/cli.mjs verify <task_id>
-node src/cli.mjs apply <task_id>
-node src/cli.mjs integrate <project_id> orders/integration.json
-node src/cli.mjs status <task_id>
-node src/cli.mjs cancel <task_id>
-node src/cli.mjs doctor
-node src/cli.mjs cleanup [--project <id>] [--include-failed] [--dry-run]
-node src/cli.mjs unlock <project_id> --force-reconciled
+# 单工单与并行批次
+maca run orders/my-task.order.json
+maca parallel orders/my-batch.json --concurrency 3 --auto-apply
+maca verify <task_id>
+maca apply <task_id>
+maca integrate <project_id> orders/integration.json
 
-# Zero-dependency local bilingual dashboard (roles, one-click AI auto-setup prompts, write-only API key vault)
-npm run ui
+# 状态、取消、清理与健康检查
+maca status <task_id> [--compact] [--attempt <id>]
+maca cancel <task_id>
+maca models
+maca quota [--live-account | --reset]
+maca estimate orders/my-task.order.json [--live-account]
+maca doctor
+maca cleanup [--project <id>] [--include-failed] [--dry-run]
 
-# Generate host MCP + rules configs for Codex, Claude Code, Cursor, or Antigravity
-node scripts/setup.mjs host codex
-node scripts/setup.mjs host claude
-node scripts/setup.mjs host cursor
-node scripts/setup.mjs host antigravity
-
-# Reproducible cross-module contract-mismatch demo (zero quota cost), local metrics & P3 comparison harness
-npm run demo:contract
-npm run report:metrics
-npm run compare:workflows -- --plan --rounds 3
-npm run compare:workflows -- --snapshot-bench --files 200 --shared-files 200
+# 本地面板、宿主配置与演示
+maca ui
+maca host codex          # 可选：codex | claude | cursor | antigravity
+maca demo
 ```
-
-The estimate command and MCP tool `codex_estimate_usage` use completed work orders from the same project, mode, model, reasoning profile, and authentication method. The first estimate needs three complete samples. Pass an existing task ID to refresh the remaining range using its recorded input and output tokens. Account quota feasibility is shown as unknown.
 
 ---
 
-## Repository Layout
+## 目录结构
 
-- `src/` — Core orchestrator modules (`config.mjs`, `path-guard.mjs`, `registry.mjs`, `workspace-manager.mjs`, `codex-runner.mjs`, `verifier-applier.mjs`, `integration-gate.mjs`, `cli.mjs`, `mcp-adapter.mjs`)
-- `plugin/` — Portable Antigravity Plugin source (`plugin.json`, `mcp_config.template.json`, `skills/codex-orchestrator/SKILL.md`)
-- `scripts/setup.mjs` — Cross-machine auto-setup, project registration, and plugin installer
-- `config/` — Example templates (`*.example.json`); local `runtime.json` & `projects.json` are gitignored
-- `tests/` — Automated unit & negative-boundary test suite (`node --test`)
-- `PILOT_REPORT.md` — Recorded 4-gate end-to-end Windows validation report
+- `bin/maca.mjs` — 统一 CLI 入口（支持 `maca` 与 `maca-orchestrator`）
+- `src/` — 核心运行器、安全防护、多后端适配器（`adapters/`）、并行调度器（`parallel-scheduler.mjs`）、本地面板（`ui-server.mjs`）、CLI 与 MCP 服务端
+- `scripts/` — 自动安装与宿主配置生成（`setup.mjs`）、跨版本测试入口（`run-tests.mjs`）、指标统计与对照实验脚本
+- `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
+- `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与对照实验说明
+- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 61 项，`npm test`）
 
-## License
+## 开源协议
 
 [MIT](LICENSE)

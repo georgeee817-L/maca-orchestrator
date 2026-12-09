@@ -20,7 +20,7 @@
     "config/projects.example.json",
     "examples/contract-mismatch-demo/",
     "README.md",
-    "README.zh-CN.md",
+    "README.en.md",
     "LICENSE"
   ],
   "repository": {

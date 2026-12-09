@@ -1,0 +1,140 @@
+# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.3)
+
+[![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
+
+[简体中文](README.md) | **English**
+
+Zero-dependency Node.js **Multi-Agent Delivery Gate**, independent verifier, and MCP orchestrator that lets **any MCP controller host** (Codex / GPT, Claude Code, Cursor, Google Antigravity) safely coordinate **any review & execution AI** (`codex-cli`, `claude-code`, DeepSeek Harness `dsh-cli`, and `openai-compat` for DeepSeek/Qwen/GLM/Ollama).
+
+Every coding delegation runs inside an isolated `git worktree` (including multi-agent parallel batches via `maca parallel` / `maca_parallel_run`), followed by an independent filesystem-vs-baseline audit, snapshot verification, transactional allowlist patching, and a real cross-module integration gate.
+
+---
+
+## Architecture
+
+```text
+MCP Controller Host (Codex / Claude Code / Cursor / Antigravity)
+   │  uses Skill / Rules + thin stdio MCP (`src/mcp-adapter.mjs`, timeoutSeconds: 960)
+   ▼
+Core Runner & Guards (`src/*.mjs`)
+   ├─ M1 Registry & Path Guard      : project whitelist, git toplevel check, symlink/junction & ADS guard
+   ├─ M2 Workspace Manager          : atomic run_token locks, disabled git hooks, detached worktree
+   ├─ M3 Multi-Adapter Runner       : direct binary spawn, UTF-8 stdin, `--ignore-user-config`, process-tree kill
+   ├─ M4 Verifier & Patch Applier   : filesystem-vs-baseline audit, snapshot test run, wx create + rollback
+   ├─ M5 Integration Gate           : full-tree content digest + real cross-module smoke/integration tests
+   └─ P2 Parallel Scheduler         : preflight scope conflict gate, concurrent worktrees, all-or-nothing apply
+```
+
+### Why `--ignore-user-config --ignore-rules`?
+When Codex CLI runs on a machine that also has the Codex Desktop App installed, default invocations inherit desktop MCP servers and memory stores outside the CLI sandbox. Passing `--ignore-user-config --ignore-rules` (with `-c windows.sandbox="elevated"` on Windows) keeps your ChatGPT Plus OAuth login while isolating each worker run cleanly.
+
+---
+
+## Prerequisites
+
+1. **OS**: **Windows**, **macOS**, or **Linux** (continuously verified on all 3 platforms via GitHub Actions).
+2. **Node.js** `>= 20` (tested on Node 20, 22, and 26; zero third-party npm dependencies).
+3. **Git** (on Windows, portable **MinGit** or **Git for Windows**; on macOS/Linux, system `git`).
+4. **Worker CLI / API** (pick any combination): OpenAI Codex CLI (`npm install -g @openai/codex` + `codex login`), Claude Code (`claude`), DeepSeek Harness (`dsh`), or any OpenAI-compatible API (DeepSeek / Qwen / GLM / Ollama).
+
+---
+
+## Quick Start (Zero-Clone via `npx` / Global Install, or Git Clone)
+
+### Option A: Zero-Clone CLI (`npm` / `npx`)
+
+```bash
+# Install globally (or run directly via `npx maca-orchestrator <cmd>`)
+npm install -g maca-orchestrator
+
+# Try the zero-quota contract-mismatch verification demo immediately (no Codex login required)
+maca demo
+
+# 1. Auto-detect toolchain & initialize ~/.maca/config/*.json + host MCP config
+maca setup
+#    Or generate configs for Codex / Claude Code / Cursor:
+#    maca host codex|claude|cursor|antigravity
+
+# 2. Register a Git repository you want MACA to orchestrate
+maca register my-app /path/to/my-app --modes review,implement,integrate --shared-dep node_modules
+
+# 3. Verify environment & launch the local bilingual dashboard
+maca doctor
+maca ui
+```
+
+> When installed via `npm`/`npx`, MACA stores writable config & state cleanly under `~/.maca/` (override with `MACA_HOME=/custom/dir`), keeping the package directory read-only.
+
+### Option B: Local Git Checkout
+
+```bash
+git clone https://github.com/georgeee817-L/maca-orchestrator.git
+cd maca-orchestrator
+
+# Optional: verify everything works on a fresh clone (no Codex login or config/runtime.json required)
+npm test
+npm run demo:contract
+
+# 1. Auto-detect node/git/codex, generate local config/*.json, and install the host MCP config
+node scripts/setup.mjs
+#    Or generate configs for Codex / Claude Code / Cursor:
+#    node scripts/setup.mjs host codex|claude|cursor
+
+# 2. Register a Git repository you want MACA to orchestrate
+node scripts/setup.mjs register my-app /path/to/my-app --modes review,implement,integrate --shared-dep node_modules
+
+# 3. Verify environment & launch the local bilingual dashboard
+node scripts/setup.mjs doctor
+npm run ui
+```
+
+> **Note**: Local machine files (`config/runtime.json`, `config/projects.json`, `config/secrets.env`, `state/`, `scratch/`) are gitignored so your personal paths and task logs are never committed. Templates live in `config/runtime.example.json` and `config/projects.example.json`.
+
+---
+
+## Key Capabilities
+
+- **Parallel Multi-Agent Worktree Scheduling (v2.3)**: `maca parallel <batch.json>` and MCP `maca_parallel_run` run up to 6 disjoint-scope worktrees concurrently across the same or mixed worker adapters, rejecting overlapping or parent/child `allowed_changes` before spawning any worker, with optional all-or-nothing `--auto-apply`.
+- **Three-Role Decoupling & Multi-Adapter Routing**: Bind controller, reviewer, and executor roles independently across `codex-cli`, `claude-code`, `dsh-cli`, `deepseek-harness`, and `openai-compat` (DeepSeek / Qwen / GLM / Ollama).
+- **Dynamic Codex Model Catalog, Routing Tiers & Quota Circuit Breaker**: Separated review (`gpt-6.2-astra/medium` or `high`) vs. execution (`gpt-6.2-sol/high` or `xhigh`) tiers, 24h `deep` atomic cap, L4 `--approve-elevated` gate, hard-blocked `ultra`, automatic `429` cooldown, and opt-in API fallback (disabled by default).
+- **Compact Return Summaries & Per-Attempt Log Index**: Deterministic local `--compact` summaries (~75% smaller UTF-8 payloads) with credential redaction and independent per-attempt logs under `state/tasks/<task_id>.attempts/`.
+- **Account Window Calibration & Estimation**: `maca estimate` / `codex_estimate_usage` calibrates 5h/7d ChatGPT Plus window deltas (stripping all account identifiers) for single-order and multi-milestone planning.
+- **Zero-Dependency Local Bilingual Dashboard (`maca ui`)**: Loopback-only (`127.0.0.1`) status UI with role presets, one-click AI auto-setup prompts, and a write-only local API key vault (`config/secrets.env`).
+
+---
+
+## CLI Usage
+
+```bash
+maca run orders/my-task.order.json
+maca parallel orders/my-batch.json --concurrency 3 --auto-apply
+maca estimate orders/my-task.order.json [--live-account]
+maca verify <task_id>
+maca apply <task_id>
+maca integrate <project_id> orders/integration.json
+maca status <task_id> [--compact] [--attempt <id>]
+maca cancel <task_id>
+maca models
+maca quota [--live-account | --reset]
+maca doctor
+maca cleanup [--project <id>] [--include-failed] [--dry-run]
+maca ui
+maca host codex|claude|cursor|antigravity
+maca demo
+```
+
+---
+
+## Repository Layout
+
+- `bin/maca.mjs` — Unified CLI entrypoint (`maca` / `maca-orchestrator`)
+- `src/` — Core orchestrator modules, worker adapters (`adapters/`), parallel scheduler (`parallel-scheduler.mjs`), local UI (`ui-server.mjs`), CLI, and MCP server
+- `plugin/` — Portable Antigravity Plugin source (`plugin.json`, `mcp_config.template.json`, `SKILL.md`)
+- `scripts/` — Setup & host config generator (`setup.mjs`), portable test runner (`run-tests.mjs`), metrics & workflow comparison tools
+- `examples/` — Zero-quota cross-module contract-mismatch demo (`contract-mismatch-demo/`)
+- `tests/` — Automated unit, integration, security, parallel scheduling, and tarball smoke tests (61 tests, `npm test`)
+
+## License
+
+[MIT](LICENSE)

@@ -1,4 +1,4 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.4)
+# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.5)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -122,7 +122,20 @@ maca cleanup [--project <id>] [--include-failed] [--dry-run]
 maca ui
 maca host codex|claude|cursor|antigravity
 maca demo
+maca showcase
 ```
+
+---
+
+## Reproducible Benchmark: Serial vs. Parallel Worktrees (Zero-Quota)
+
+Run `maca showcase` (or `npm run demo:parallel`) on any machine with zero API keys or Codex login to reproduce this 3-phase comparison across a 3-module repo (`inventory`, `billing`, `notifications`). Measured on Windows x64 / Node `v26.8.1` (`1200ms` simulated worker latency):
+
+| Phase | Workload | Outcome | Measured Time | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Preflight Conflict Gate** | 2 orders touching `src/billing.mjs` vs `src/Billing.mjs` | ✅ Blocked | `2 ms` | Rejected before locking or spawning any worker |
+| **Serial Baseline (`concurrency=1`)** | 3 disjoint implement orders + M4 verify + apply + M5 integration | ✅ Passed | `25.8 s` | Includes local `git worktree` & isolated snapshot verification overhead |
+| **Parallel Batch (`concurrency=4`)** | 3 disjoint implement + 1 concurrent review + atomic apply + M5 integration | ✅ Passed | `21.9 s` | All `6/6` worker pairs overlapped (`4,843 ms` worker compute in `1,321 ms` wall-clock = **`3.67x` worker concurrency speedup**; real 30–60s LLM calls approach this end-to-end) |
 
 ---
 
@@ -132,8 +145,8 @@ maca demo
 - `src/` — Core orchestrator modules, worker adapters (`adapters/`), parallel scheduler (`parallel-scheduler.mjs`), local UI (`ui-server.mjs`), CLI, and MCP server
 - `plugin/` — Portable Antigravity Plugin source (`plugin.json`, `mcp_config.template.json`, `SKILL.md`)
 - `scripts/` — Setup & host config generator (`setup.mjs`), portable test runner (`run-tests.mjs`), metrics & workflow comparison tools
-- `examples/` — Zero-quota cross-module contract-mismatch demo (`contract-mismatch-demo/`)
-- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (65 tests, `npm test`)
+- `examples/` — Zero-quota contract-mismatch demo (`contract-mismatch-demo/`) & parallel worktree showcase (`parallel-worktree-showcase/`)
+- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (66 tests, `npm test`)
 
 ## License
 

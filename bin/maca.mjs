@@ -25,6 +25,7 @@ Runtime & Interfaces:
   maca ui [--port 4790]               Start the zero-dependency local bilingual dashboard
   maca mcp [--config-dir <dir>]       Start the stdio MCP server (used by MCP hosts)
   maca demo                           Run the zero-quota contract-mismatch verification demo
+  maca showcase [--work-ms 450]       Run the zero-quota serial vs. parallel worktree benchmark showcase
 
 Work Orders & Operations:
   maca run <order.json>               Execute a review or implement work order
@@ -83,6 +84,8 @@ if (cmd === 'setup') {
   forward(path.join('src', 'mcp-adapter.mjs'), argv.slice(1));
 } else if (cmd === 'demo') {
   forward(path.join('examples', 'contract-mismatch-demo', 'run-demo.mjs'), argv.slice(1));
+} else if (cmd === 'showcase') {
+  forward(path.join('examples', 'parallel-worktree-showcase', 'run-showcase.mjs'), argv.slice(1));
 } else {
   forward(path.join('src', 'cli.mjs'), argv);
 }

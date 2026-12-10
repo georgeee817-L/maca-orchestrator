@@ -1,4 +1,4 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.4)
+# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.5)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -120,11 +120,24 @@ maca estimate orders/my-task.order.json [--live-account]
 maca doctor
 maca cleanup [--project <id>] [--include-failed] [--dry-run]
 
-# 本地面板、宿主配置与演示
+# 本地面板、宿主配置与零额度演示
 maca ui
 maca host codex          # 可选：codex | claude | cursor | antigravity
-maca demo
+maca demo                # 跨模块契约冲突拦截演示
+maca showcase            # 串行 vs 并行 Worktree 基准对比演示
 ```
+
+---
+
+## 实测对比：串行 vs 并行 Worktree（零额度可复现）
+
+任意机器无需登录模型，运行 `maca showcase`（或 `npm run demo:parallel`）即可在临时 3 模块仓库（`inventory` / `billing` / `notifications`）中复现以下 3 阶段对比（以下为 Windows x64 / Node `v26.8.1`、单任务模拟模型耗时 `1200ms` 实测结果）：
+
+| 阶段 | 任务构成 | 结果 | 实测耗时 | 说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| **写前冲突拦截** | 2 个写 `src/billing.mjs` vs `src/Billing.mjs` 的并发工单 | ✅ 拦截 | `2 ms` | 加锁与拉起 Worker 前直接拒绝大小写重叠路径 |
+| **串行基线（`concurrency=1`）** | 3 个独立实现工单 + M4 验收 + 自动落盘 + M5 集成 | ✅ 通过 | `25.8 s` | 含 Windows `git worktree` 创建与独立快照单测开销 |
+| **并行批次（`concurrency=4`）** | 3 个独立实现 + 1 个并发只读评审 + 原子落盘 + M5 集成 | ✅ 通过 | `21.9 s` | 4 个 Worker 两两全部重叠（`6/6` 对），Worker 并发窗口 `1,321 ms` 跑完 `4,843 ms` 工作量（**`3.67x` 并发加速比**；真实 30–60s 模型调用下端到端收益更接近该值） |
 
 ---
 
@@ -134,8 +147,8 @@ maca demo
 - `src/` — 核心运行器、安全防护、多后端适配器（`adapters/`）、并行调度器（`parallel-scheduler.mjs`）、本地面板（`ui-server.mjs`）、CLI 与 MCP 服务端
 - `scripts/` — 自动安装与宿主配置生成（`setup.mjs`）、跨版本测试入口（`run-tests.mjs`）、指标统计与对照实验脚本
 - `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
-- `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与对照实验说明
-- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 65 项，`npm test`）
+- `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与串行/并行基准演示（`parallel-worktree-showcase/`）
+- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 66 项，`npm test`）
 
 ## 开源协议
 

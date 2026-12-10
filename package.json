@@ -1,6 +1,6 @@
 {
   "name": "maca-orchestrator",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "type": "module",
   "description": "Zero-dependency Node.js Multi-Agent Delivery Gate & MCP Orchestrator — isolated git worktrees, independent verification, transactional allowlist patching, and cross-module integration gates across Codex, Claude Code, DeepSeek Harness, and OpenAI-compatible APIs.",
   "license": "MIT",
@@ -19,6 +19,7 @@
     "config/runtime.example.json",
     "config/projects.example.json",
     "examples/contract-mismatch-demo/",
+    "examples/parallel-worktree-showcase/",
     "README.md",
     "README.en.md",
     "LICENSE"
@@ -50,6 +51,7 @@
     "models": "node src/cli.mjs models",
     "cleanup": "node src/cli.mjs cleanup",
     "demo:contract": "node examples/contract-mismatch-demo/run-demo.mjs",
+    "demo:parallel": "node examples/parallel-worktree-showcase/run-showcase.mjs",
     "report:metrics": "node scripts/benchmark-report.mjs",
     "compare:workflows": "node scripts/compare-workflows.mjs",
     "ui": "node src/cli.mjs ui",

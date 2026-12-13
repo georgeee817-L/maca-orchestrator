@@ -10,6 +10,11 @@
 
 Zero-dependency Node.js **Multi-Agent Delivery Gate**, independent verifier, and MCP orchestrator that lets **any MCP controller host** (Codex / GPT, Claude Code, Cursor, Google Antigravity) safely coordinate **any review & execution AI** (`codex-cli`, `claude-code`, DeepSeek Harness `dsh-cli`, and `openai-compat` for DeepSeek/Qwen/GLM/Ollama).
 
+<p align="center">
+  <img src="docs/assets/ui-overview.png" alt="MACA Local Dashboard — Three-Role Model Pairing Overview" width="49%" />
+  <img src="docs/assets/ui-parallel.png" alt="MACA Local Dashboard — Parallel Worktree Batches & Workspaces" width="49%" />
+</p>
+
 Every coding delegation runs inside an isolated `git worktree` (including multi-agent parallel batches via `maca parallel` / `maca_parallel_run`), followed by an independent filesystem-vs-baseline audit, snapshot verification, transactional allowlist patching, and a real cross-module integration gate.
 
 ---

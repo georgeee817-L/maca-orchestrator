@@ -10,6 +10,11 @@
 
 MACA（Multi-Agent Cooperative Architects）是一个零第三方依赖的 Node.js 工具，可挂载到任意支持 MCP 的主控端（Codex / GPT、Claude Code、Cursor、Google Antigravity），安全调度多个审查与编码后端（`codex-cli`、`claude-code`、DeepSeek Harness `dsh-cli`，以及覆盖 DeepSeek / Qwen / GLM / Ollama 的 `openai-compat`）。
 
+<p align="center">
+  <img src="docs/assets/ui-overview.png" alt="MACA 本地双语面板 — 三角色模型随心配总览" width="49%" />
+  <img src="docs/assets/ui-parallel.png" alt="MACA 本地双语面板 — 多智能体并行批次与工作区明细" width="49%" />
+</p>
+
 ---
 
 ## 核心工作流与安全边界

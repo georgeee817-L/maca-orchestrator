@@ -1,4 +1,4 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.5)
+# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.6)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -97,7 +97,7 @@ npm run ui
 
 - **Parallel Multi-Agent Worktree Scheduling (v2.3)**: `maca parallel <batch.json>` and MCP `maca_parallel_run` run up to 6 disjoint-scope worktrees concurrently across the same or mixed worker adapters, rejecting overlapping or parent/child `allowed_changes` before spawning any worker, with optional all-or-nothing `--auto-apply`.
 - **Three-Role Decoupling & Multi-Adapter Routing**: Bind controller, reviewer, and executor roles independently across `codex-cli`, `claude-code`, `dsh-cli`, `deepseek-harness`, and `openai-compat` (DeepSeek / Qwen / GLM / Ollama).
-- **Dynamic Codex Model Catalog, Routing Tiers & Quota Circuit Breaker**: Separated review (`gpt-6.2-astra/medium` or `high`) vs. execution (`gpt-6.2-sol/high` or `xhigh`) tiers, 24h `deep` atomic cap, L4 `--approve-elevated` gate, hard-blocked `ultra`, automatic `429` cooldown, and opt-in API fallback (disabled by default).
+- **Dynamic Codex Model Catalog, Routing Tiers & Quota Circuit Breaker (`gpt-6.3-astra` Ready)**: Separated review (`gpt-6.3-astra/medium` or `high`) vs. execution (`gpt-6.2-sol/high` or `xhigh`, escalating to `gpt-6.3-astra/medium` on `deep`) tiers, aliases (`astra`/`astra-6.3` → `gpt-6.3-astra`, `astra-6.2` → `gpt-6.2-astra`), 24h `deep` atomic cap, L4 `--approve-elevated` gate, hard-blocked `ultra`, automatic `429` cooldown, and opt-in API fallback (disabled by default).
 - **Compact Return Summaries & Per-Attempt Log Index**: Deterministic local `--compact` summaries (~75% smaller UTF-8 payloads) with credential redaction and independent per-attempt logs under `state/tasks/<task_id>.attempts/`.
 - **Account Window Calibration & Estimation**: `maca estimate` / `codex_estimate_usage` calibrates 5h/7d ChatGPT Plus window deltas (stripping all account identifiers) for single-order and multi-milestone planning.
 - **Zero-Dependency Local Bilingual Dashboard (`maca ui` v2.4)**: Loopback-only (`127.0.0.1`) status UI with role presets, **Parallel Batches & Workspaces inspector**, **dry-run & one-click safe worktree cleanup**, one-click AI auto-setup prompts, and a write-only local API key vault (`config/secrets.env`).

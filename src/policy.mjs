@@ -57,12 +57,12 @@ export const ROLE_PRESETS = Object.freeze({
   }),
   'antigravity-lead-gpt-exec': Object.freeze({
     controller: 'antigravity',
-    reviewer: Object.freeze({ adapter: 'codex-cli', provider: null, model: 'gpt-6.2-astra', reasoning_effort: 'medium' }),
+    reviewer: Object.freeze({ adapter: 'codex-cli', provider: null, model: 'gpt-6.3-astra', reasoning_effort: 'medium' }),
     executor: Object.freeze({ adapter: 'codex-cli', provider: null, model: 'gpt-6.2-sol', reasoning_effort: 'xhigh' }),
   }),
   'antigravity-lead-deepseek-exec': Object.freeze({
     controller: 'antigravity',
-    reviewer: Object.freeze({ adapter: 'codex-cli', provider: null, model: 'gpt-6.2-astra', reasoning_effort: 'medium' }),
+    reviewer: Object.freeze({ adapter: 'codex-cli', provider: null, model: 'gpt-6.3-astra', reasoning_effort: 'medium' }),
     executor: Object.freeze({ adapter: 'dsh-cli', provider: null, model: 'deepseek-reasoner' }),
   }),
 });
@@ -119,7 +119,7 @@ export const DEFAULT_PROFILES = Object.freeze({
     reasoning_summary: 'concise',
     timeouts_sec: Object.freeze({ review: 240, implement: 420 }),
     review: Object.freeze({
-      model: 'gpt-6.2-astra',
+      model: 'gpt-6.3-astra',
       reasoning_effort: 'medium',
       reasoning_summary: 'concise',
     }),
@@ -135,7 +135,7 @@ export const DEFAULT_PROFILES = Object.freeze({
     reasoning_summary: 'detailed',
     timeouts_sec: Object.freeze({ review: 360, implement: 720 }),
     review: Object.freeze({
-      model: 'gpt-6.2-astra',
+      model: 'gpt-6.3-astra',
       reasoning_effort: 'medium',
       reasoning_summary: 'detailed',
     }),
@@ -146,17 +146,17 @@ export const DEFAULT_PROFILES = Object.freeze({
     }),
   }),
   deep: Object.freeze({
-    model: 'gpt-6.2-astra',
+    model: 'gpt-6.3-astra',
     reasoning_effort: 'high',
     reasoning_summary: 'detailed',
     timeouts_sec: Object.freeze({ review: 480, implement: 900 }),
     review: Object.freeze({
-      model: 'gpt-6.2-astra',
+      model: 'gpt-6.3-astra',
       reasoning_effort: 'high',
       reasoning_summary: 'detailed',
     }),
     implement: Object.freeze({
-      model: 'gpt-6.2-astra',
+      model: 'gpt-6.3-astra',
       reasoning_effort: 'medium',
       reasoning_summary: 'detailed',
     }),

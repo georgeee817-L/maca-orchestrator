@@ -89,7 +89,7 @@ function buildOverviewPayload({ runtime, projectsConfig, resolvedRuntimePath = n
   const roles = resolveRoleBinding(runtime) || {
     preset: null,
     controller: 'antigravity',
-    reviewer: { adapter: 'codex-cli', provider: null, model: policy.profiles.standard?.review?.model || 'gpt-6.2-astra' },
+    reviewer: { adapter: 'codex-cli', provider: null, model: policy.profiles.standard?.review?.model || 'gpt-6.3-astra' },
     executor: { adapter: 'codex-cli', provider: null, model: policy.profiles.standard?.implement?.model || 'gpt-6.2-sol' },
   };
   const quota = getQuotaStatus(runtime.state_dir);

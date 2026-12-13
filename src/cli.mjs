@@ -329,9 +329,9 @@ export async function executeRunOrder(
           reason: resolvedProfile.elevated_reason,
         },
         approval_hint:
-          `Elevated tier (${resolvedProfile.elevated_reason}) exceeds the autonomous ceiling (deep = gpt-6.2-astra/high). ` +
+          `Elevated tier (${resolvedProfile.elevated_reason}) exceeds the autonomous ceiling (deep = gpt-6.3-astra/high). ` +
           'Submit an escalation request to the user first (stating target model/effort, concrete technical reason, and ChatGPT Plus quota impact), ' +
-          'then re-dispatch with approve_elevated=true once approved — or run within profile="deep" (gpt-6.2-astra/high).',
+          'then re-dispatch with approve_elevated=true once approved — or run within profile="deep" (gpt-6.3-astra/high).',
       };
     }
 
@@ -1162,7 +1162,7 @@ export function executeListModels({ includeHidden = false, bundledOnly = false }
     max_launches_per_task: policy.quota.max_launches_per_task,
     allowed_profiles: policy.quota.allowed_profiles,
     elevated_tiers: [
-      "Astra models (e.g. gpt-6.2-astra) with reasoning_effort='xhigh'",
+      "Astra models (e.g. gpt-6.3-astra, gpt-6.2-astra) with reasoning_effort='xhigh'",
       "reasoning_effort='max' (any model)",
     ],
   };

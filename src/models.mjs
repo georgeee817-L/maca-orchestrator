@@ -7,7 +7,7 @@ const ALIAS_KEY_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const ASTRA_MODEL_RE = /(?:^|-)astra(?:$|-)/i;
 
 /**
- * Return true when a model slug belongs to the high-quota Astra tier (e.g. gpt-6.2-astra).
+ * Return true when a model slug belongs to the high-quota Astra tier (e.g. gpt-6.3-astra, gpt-6.2-astra).
  */
 export function isAstraModel(model) {
   return typeof model === 'string' && ASTRA_MODEL_RE.test(model.trim());
@@ -37,10 +37,11 @@ export function isElevatedTier({ model, reasoningEffort }) {
 
 export const DEFAULT_MODEL_ALIASES = Object.freeze({
   sol: 'gpt-6.2-sol',
-  astra: 'gpt-6.2-astra',
+  astra: 'gpt-6.3-astra',
   terra: 'gpt-6.1-terra',
   luna: 'gpt-6-luna',
   'sol-6.2': 'gpt-6.2-sol',
+  'astra-6.3': 'gpt-6.3-astra',
   'astra-6.2': 'gpt-6.2-astra',
 });
 

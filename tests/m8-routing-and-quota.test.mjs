@@ -120,24 +120,24 @@ test('M8.1: resolveExecutionProfile handles v1.0 defaults, profiles, overrides, 
   assert.equal(standard.reasoning_effort, 'xhigh');
   assert.equal(standard.timeout_sec, 720);
 
-  // Review layer uses gpt-6.2-astra medium for light/standard and high for deep
+  // Review layer uses gpt-6.3-astra medium for light/standard and high for deep
   const reviewLight = resolveExecutionProfile({ runtime: baseRt, order: { mode: 'review', profile: 'light' } });
-  assert.equal(reviewLight.model, 'gpt-6.2-astra');
+  assert.equal(reviewLight.model, 'gpt-6.3-astra');
   assert.equal(reviewLight.reasoning_effort, 'medium');
 
   const reviewStd = resolveExecutionProfile({ runtime: baseRt, order: { mode: 'review', profile: 'standard' } });
-  assert.equal(reviewStd.model, 'gpt-6.2-astra');
+  assert.equal(reviewStd.model, 'gpt-6.3-astra');
   assert.equal(reviewStd.reasoning_effort, 'medium');
 
   const deep = resolveExecutionProfile({ runtime: baseRt, order: { mode: 'review', profile: 'deep' } });
   assert.equal(deep.profile, 'deep');
-  assert.equal(deep.model, 'gpt-6.2-astra');
+  assert.equal(deep.model, 'gpt-6.3-astra');
   assert.equal(deep.reasoning_effort, 'high');
   assert.equal(deep.timeout_sec, 480);
 
   const deepImpl = resolveExecutionProfile({ runtime: baseRt, order: { mode: 'implement', profile: 'deep' } });
   assert.equal(deepImpl.profile, 'deep');
-  assert.equal(deepImpl.model, 'gpt-6.2-astra');
+  assert.equal(deepImpl.model, 'gpt-6.3-astra');
   assert.equal(deepImpl.reasoning_effort, 'medium');
   assert.equal(deepImpl.timeout_sec, 900);
 
@@ -297,7 +297,7 @@ test('M8.3: parseRetryAfterSec and ChatGPT quota cooldown circuit breaker + earl
     const r1 = await executeRunOrder(order1Path, { runtime: baseRuntime, projectsConfig });
     assert.equal(r1.record.status, 'rate_limited');
     assert.equal(r1.record.profile, 'light');
-    assert.equal(r1.record.model, 'gpt-6.2-astra');
+    assert.equal(r1.record.model, 'gpt-6.3-astra');
     assert.equal(r1.record.reasoning_effort, 'medium');
     assert.equal(fs.readFileSync(countFile, 'utf8'), '1');
 
@@ -559,7 +559,7 @@ test('M8.5: MCP adapter exposes v1.1 schema fields and marks cooldown_blocked as
     const body1 = JSON.parse(call1.result.content[0].text);
     assert.equal(body1.record.status, 'rate_limited');
     assert.equal(body1.record.profile, 'light');
-    assert.equal(body1.record.model, 'gpt-6.2-astra');
+    assert.equal(body1.record.model, 'gpt-6.3-astra');
     assert.equal(body1.record.reasoning_effort, 'medium');
 
     // Subsequent call must return cooldown_blocked and isError=true
@@ -595,7 +595,7 @@ test('M8.5: MCP adapter exposes v1.1 schema fields and marks cooldown_blocked as
     const attempt = {
       id: '1.1',
       profile: 'light',
-      model: 'gpt-6.2-astra',
+      model: 'gpt-6.3-astra',
       reasoning_effort: 'medium',
       auth_method: 'chatgpt',
       finished_at: '2026-12-01T00:00:00Z',

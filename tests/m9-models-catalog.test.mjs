@@ -119,11 +119,14 @@ test('M9.1: validateModelSlug, normalizeModelAliases, and resolveModelAlias acce
 
   const aliases = normalizeModelAliases({ custom: 'gpt-6.1-terra' });
   assert.equal(aliases.sol, 'gpt-6.2-sol');
-  assert.equal(aliases.astra, 'gpt-6.2-astra');
+  assert.equal(aliases.astra, 'gpt-6.3-astra');
+  assert.equal(aliases['astra-6.3'], 'gpt-6.3-astra');
+  assert.equal(aliases['astra-6.2'], 'gpt-6.2-astra');
   assert.equal(aliases.custom, 'gpt-6.1-terra');
 
   assert.equal(resolveModelAlias('sol', aliases), 'gpt-6.2-sol');
-  assert.equal(resolveModelAlias('ASTRA', aliases), 'gpt-6.2-astra');
+  assert.equal(resolveModelAlias('ASTRA', aliases), 'gpt-6.3-astra');
+  assert.equal(resolveModelAlias('astra-6.2', aliases), 'gpt-6.2-astra');
   assert.equal(resolveModelAlias('custom', aliases), 'gpt-6.1-terra');
   assert.equal(resolveModelAlias('gpt-6-luna', aliases), 'gpt-6-luna');
   assert.equal(resolveModelAlias(null, aliases), null);
@@ -140,14 +143,14 @@ test('M9.2: reasoning effort unlocks max, blocks ultra, and passes resolved mode
     runtime: {},
     order: { mode: 'review', profile: 'deep', reasoning_effort: 'max' },
   });
-  assert.equal(deepMax.model, 'gpt-6.2-astra');
+  assert.equal(deepMax.model, 'gpt-6.3-astra');
   assert.equal(deepMax.reasoning_effort, 'max');
 
   const aliased = resolveExecutionProfile({
     runtime: {},
     order: { mode: 'implement', profile: 'light', model: 'astra', reasoning_effort: 'max' },
   });
-  assert.equal(aliased.model, 'gpt-6.2-astra');
+  assert.equal(aliased.model, 'gpt-6.3-astra');
   assert.equal(aliased.reasoning_effort, 'max');
 
   assert.throws(
@@ -413,7 +416,7 @@ test('M9.5: MCP adapter exposes codex_list_models, max effort enum (no ultra), a
     assert.ok(modelsBody.models.some((m) => m.slug === 'gpt-6.2-sol'));
     assert.ok(modelsBody.models.some((m) => m.slug === 'gpt-6.2-astra'));
     assert.deepEqual(modelsBody.blocked_reasoning_efforts, ['ultra']);
-    assert.equal(modelsBody.profiles.deep.model, 'gpt-6.2-astra');
+    assert.equal(modelsBody.profiles.deep.model, 'gpt-6.3-astra');
     assert.equal(modelsBody.profiles.deep.reasoning_effort, 'high');
 
     const revCall = await rpc(4, 'tools/call', {
@@ -444,7 +447,7 @@ test('M9.5: MCP adapter exposes codex_list_models, max effort enum (no ultra), a
     assert.equal(elevBlockedCall.result.isError, true);
     const elevBlockedBody = JSON.parse(elevBlockedCall.result.content[0].text);
     assert.equal(elevBlockedBody.elevated_approval_required, true);
-    assert.equal(elevBlockedBody.requested.model, 'gpt-6.2-astra');
+    assert.equal(elevBlockedBody.requested.model, 'gpt-6.3-astra');
     assert.equal(elevBlockedBody.requested.reasoning_effort, 'xhigh');
   } finally {
     if (child) child.kill();
@@ -485,9 +488,9 @@ test('M9.6: autonomous tiers (sol/medium, sol/high, astra/high) run freely while
 
     // 1. Autonomous review tiers (light=astra/medium, standard=astra/medium, deep=astra/high) succeed without approve_elevated
     for (const [id, prof, expModel, expEffort] of [
-      ['T-LIGHT-AUTO', 'light', 'gpt-6.2-astra', 'medium'],
-      ['T-STD-AUTO', 'standard', 'gpt-6.2-astra', 'medium'],
-      ['T-DEEP-AUTO', 'deep', 'gpt-6.2-astra', 'high'],
+      ['T-LIGHT-AUTO', 'light', 'gpt-6.3-astra', 'medium'],
+      ['T-STD-AUTO', 'standard', 'gpt-6.3-astra', 'medium'],
+      ['T-DEEP-AUTO', 'deep', 'gpt-6.3-astra', 'high'],
     ]) {
       const p = path.join(ordersDir, `${id}.order.json`);
       fs.writeFileSync(
@@ -552,7 +555,7 @@ test('M9.6: autonomous tiers (sol/medium, sol/high, astra/high) run freely while
 
     const rApproved = await executeRunOrder(elevOrder, { runtime, projectsConfig, approveElevated: true });
     assert.equal(rApproved.record.status, 'verified_ready_to_apply');
-    assert.equal(rApproved.record.model, 'gpt-6.2-astra');
+    assert.equal(rApproved.record.model, 'gpt-6.3-astra');
     assert.equal(rApproved.record.reasoning_effort, 'xhigh');
     assert.equal(rApproved.record.elevated, true);
   } finally {
@@ -632,7 +635,7 @@ test('M9.7: 24h deep/Astra budget enforces quota.max_deep_runs_24h while allowin
     assert.equal(fs.existsSync(path.join(stateDir, 'tasks', 'T-BUDGET-DEEP-3.json')), false);
     assert.equal(getQuotaStatus(stateDir).totals_24h.deep_runs, 2);
 
-    // 3. standard review (gpt-6.2-astra/medium) still runs freely while heavy deep (astra/high) budget is exhausted
+    // 3. standard review (gpt-6.3-astra/medium) still runs freely while heavy deep (astra/high) budget is exhausted
     const stdPath = path.join(ordersDir, 'T-BUDGET-STD.order.json');
     fs.writeFileSync(
       stdPath,
@@ -648,7 +651,7 @@ test('M9.7: 24h deep/Astra budget enforces quota.max_deep_runs_24h while allowin
     );
     const rStd = await executeRunOrder(stdPath, { runtime, projectsConfig });
     assert.equal(rStd.record.status, 'verified_ready_to_apply');
-    assert.equal(rStd.record.model, 'gpt-6.2-astra');
+    assert.equal(rStd.record.model, 'gpt-6.3-astra');
     assert.equal(rStd.record.reasoning_effort, 'medium');
     assert.equal(getQuotaStatus(stateDir).totals_24h.deep_runs, 2);
 

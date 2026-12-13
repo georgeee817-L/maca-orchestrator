@@ -341,11 +341,11 @@ function isUnmodifiedV12EarlyProfiles(profiles) {
       profiles.light?.review?.model === 'gpt-6.2-astra' &&
       profiles.light?.review?.reasoning_effort === 'medium' &&
       profiles.light?.implement?.model === 'gpt-6.2-sol' &&
-      profiles.light?.implement?.reasoning_effort === 'medium' &&
+      (profiles.light?.implement?.reasoning_effort === 'medium' || profiles.light?.implement?.reasoning_effort === 'high') &&
       profiles.standard?.review?.model === 'gpt-6.2-astra' &&
       profiles.standard?.review?.reasoning_effort === 'medium' &&
       profiles.standard?.implement?.model === 'gpt-6.2-sol' &&
-      profiles.standard?.implement?.reasoning_effort === 'high' &&
+      (profiles.standard?.implement?.reasoning_effort === 'high' || profiles.standard?.implement?.reasoning_effort === 'xhigh') &&
       profiles.deep?.review?.model === 'gpt-6.2-astra' &&
       profiles.deep?.review?.reasoning_effort === 'high' &&
       profiles.deep?.implement?.model === 'gpt-6.2-astra' &&
@@ -424,8 +424,8 @@ export function initSetup({
     default_timeouts_sec: prevRuntime.default_timeouts_sec || { review: 300, implement: 900 },
     profiles: useDefaultProfiles ? DEFAULT_PROFILES : prevRuntime.profiles,
     model_aliases: {
-      ...DEFAULT_MODEL_ALIASES,
       ...(prevRuntime.model_aliases && typeof prevRuntime.model_aliases === 'object' ? prevRuntime.model_aliases : {}),
+      ...DEFAULT_MODEL_ALIASES,
     },
     auth: {
       primary: prevRuntime.auth?.primary || DEFAULT_AUTH.primary,

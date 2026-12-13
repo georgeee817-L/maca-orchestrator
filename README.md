@@ -1,4 +1,4 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.5)
+# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.6)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -91,10 +91,10 @@ npm run ui
 
 - **三角色解耦与多后端混跑**：支持在本地面板（`maca ui`）或配置中分别指定主控端、审查后端与执行后端。例如用 GPT / Codex 做架构评审，把隔离 worktree 编码交给 DeepSeek Harness（`dsh-cli` / `deepseek-harness`）、Claude Code（`claude-code`）或 Qwen / GLM / Ollama（`openai-compat`）。
 - **多智能体并行 Worktree 调度（v2.3）**：通过 `maca parallel <batch.json>` 或 MCP 工具 `maca_parallel_run` 同时跑最多 6 个隔离 worktree（默认 3 并发）。运行前会先做大小写不敏感的路径重叠与父子前缀检测，存在写冲突时直接拦截；开启 `--auto-apply` 后仅在所有 `implement` 任务全部通过验收时才顺序落盘。
-- **评审层与执行层分级路由**：
-  - 评审层（`maca_review` / `codex_review`）：`light` 与 `standard` 默认走 `gpt-6.2-astra`（`medium`），重度审查（`deep`）走 `gpt-6.2-astra`（`high`）。
-  - 执行层（`maca_implement` / `codex_implement`）：`light` 走 `gpt-6.2-sol`（`high`），`standard` 走 `gpt-6.2-sol`（`xhigh`），`deep` 走 `gpt-6.2-astra`（`medium`）。
-  - 24 小时重度 `deep` 次数默认上限为 4 次（跨项目原子占槽）；`astra/xhigh`、任意模型 `max` 及超限调用需要人工通过本地 CLI `--approve-elevated` 放行；策略层硬禁用 `ultra`。
+- **评审层与执行层分级路由（已全局接入 `gpt-6.3-astra`）**：
+  - 评审层（`maca_review` / `codex_review`）：`light` 与 `standard` 默认走 **`gpt-6.3-astra`**（`medium`），重度审查（`deep`）走 **`gpt-6.3-astra`**（`high`）。
+  - 执行层（`maca_implement` / `codex_implement`）：`light` 走 `gpt-6.2-sol`（`high`），`standard` 走 `gpt-6.2-sol`（`xhigh`，500k 上下文主力），`deep` 升级为 **`gpt-6.3-astra`**（`medium`）。
+  - 模型别名：`astra` / `astra-6.3` 指向 `gpt-6.3-astra`，同时保留 `astra-6.2` 指向 `gpt-6.2-astra` 便于按需固定旧版。24 小时重度 `deep` 次数默认上限为 4 次（跨项目原子占槽）；`astra/xhigh`、任意模型 `max` 及超限调用需要人工通过本地 CLI `--approve-elevated` 放行；策略层硬禁用 `ultra`。
 - **额度熔断、窗口校准与用量预估**：遇到 `429 / rate_limited` 自动进入冷却熔断且不扣代码重试次数；`maca estimate` / `codex_estimate_usage` 可基于历史工单和账户窗口采样（自动剥离账号标识）估算单工单或多里程碑消耗。API Key 回退默认关闭（`auth.allow_api_key_fallback: false`），避免产生意外账单。
 - **紧凑摘要与按次日志留档**：传入 `--compact` 或 `compact: true` 时在本地确定性裁剪返回结果（实测平均减少约 75% UTF-8 传输体积），自动脱敏 `Bearer` / `sk-` 凭证；每次尝试独立保存在 `state/tasks/<task_id>.attempts/`，随时可按 `attempt_id` 回查。
 - **本地双语面板与只写密钥库（v2.4 新增并行批次可视化）**：`maca ui` 启动仅监听 `127.0.0.1` 的零依赖状态面板，提供三角色配方切换、**并行批次进度与单任务明细查看**、**隔离 Worktree 预览与一键安全清理**、一键复制给 AI 自动完成主控端接入的提示词，以及只写不回显的本地 API Key 录入（写入 `config/secrets.env`）。

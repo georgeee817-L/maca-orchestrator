@@ -1,9 +1,12 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.6)
+# MACA — Mix & Match Any Coding AIs with a Built-In Delivery Gate (`maca-orchestrator` v2.6)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
 
 [简体中文](README.md) | **English**
+
+> **In plain English: Mix & match any coding AIs — with a real verification gate built in.**
+> Let **GPT-6.3-Astra** review architecture while **DeepSeek, Claude, Sol, Qwen, or Ollama** code separate modules in parallel. Every AI works inside an isolated `git worktree`, and nothing touches your main repo until automated audits and tests actually pass.
 
 Zero-dependency Node.js **Multi-Agent Delivery Gate**, independent verifier, and MCP orchestrator that lets **any MCP controller host** (Codex / GPT, Claude Code, Cursor, Google Antigravity) safely coordinate **any review & execution AI** (`codex-cli`, `claude-code`, DeepSeek Harness `dsh-cli`, and `openai-compat` for DeepSeek/Qwen/GLM/Ollama).
 

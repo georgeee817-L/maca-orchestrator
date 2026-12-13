@@ -1,13 +1,14 @@
-# MACA — Multi-Agent Cooperative Architects (`maca-orchestrator` v2.6)
+# MACA — AI 编程模型随心配 · 多智能体协同与安全交付门禁（v2.6）
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
 
 **简体中文** | [English](README.en.md)
 
-MACA 是一个零第三方依赖的 Node.js 多智能体编排与工程交付门禁工具。它运行在任意支持 MCP 的主控端（Codex / GPT、Claude Code、Cursor、Google Antigravity）之下，用来调度多个审查与编码后端（`codex-cli`、`claude-code`、DeepSeek Harness `dsh-cli`，以及覆盖 DeepSeek / Qwen / GLM / Ollama 的 `openai-compat`）。
+> **一句话说人话：AI 编程模型随心配，还自带“验收门禁”。**
+> 想让 **GPT-6.3-Astra** 当审稿人、**DeepSeek / Claude / Sol** 同时并行写不同模块、本地 **Ollama / Qwen / GLM** 跑日常任务？随你混搭。每个 AI 都在独立隔离副本（`git worktree`）里干活，**不信口头自夸，真跑完测试、核对过改动清单才允许落盘到你的主仓库。**
 
-实际用多模型写代码时，最容易出问题的地方往往不在生成速度，而在落盘与联调：模型口头说“测试过了”，实际上改坏了别处文件，或者两个模块各自单测都绿、合到一起字段名对不上。MACA 的做法是把每次编码委派都放进隔离的 `git worktree`，跑完后由编排器自己做文件系统基线比对、快照验收、白名单事务性落盘，最后过一道跨模块集成门禁。
+MACA（Multi-Agent Cooperative Architects）是一个零第三方依赖的 Node.js 工具，可挂载到任意支持 MCP 的主控端（Codex / GPT、Claude Code、Cursor、Google Antigravity），安全调度多个审查与编码后端（`codex-cli`、`claude-code`、DeepSeek Harness `dsh-cli`，以及覆盖 DeepSeek / Qwen / GLM / Ollama 的 `openai-compat`）。
 
 ---
 

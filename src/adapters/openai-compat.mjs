@@ -11,7 +11,13 @@ export const BUILTIN_OPENAI_COMPAT_PROVIDERS = Object.freeze({
     base_url: 'https://api.deepseek.com',
     api_key_env_var: 'DEEPSEEK_API_KEY',
     allow_private_endpoint: false,
-    allowed_models: Object.freeze(['deepseek-chat', 'deepseek-reasoner']),
+    allowed_models: Object.freeze([
+      'deepseek-flash',
+      'deepseek-v4.1-flash-1214',
+      'deepseek-v4-pro',
+      'deepseek-chat',
+      'deepseek-reasoner',
+    ]),
     tiers: DEEPSEEK_TIER_DEFAULTS,
   }),
   qwen: Object.freeze({

@@ -9,7 +9,13 @@ export const DEFAULT_DSH_ADAPTER_CONFIG = Object.freeze({
   dsh_prefix_args: Object.freeze([]),
   api_key_env_var: 'DEEPSEEK_API_KEY',
   disable_subagents: true,
-  allowed_models: Object.freeze(['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner']),
+  allowed_models: Object.freeze([
+    'deepseek-flash',
+    'deepseek-v4.1-flash-1214',
+    'deepseek-v4-pro',
+    'deepseek-chat',
+    'deepseek-reasoner',
+  ]),
 });
 
 export const DSH_TIER_DEFAULTS = Object.freeze({

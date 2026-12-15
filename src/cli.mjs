@@ -21,6 +21,7 @@ import {
   discoverCodexModels,
   VALID_EFFORTS,
 } from './models.mjs';
+import { syncModelConfigs } from './model-sync.mjs';
 import {
   booleanFlag,
   checkAllowedProfile,
@@ -1168,6 +1169,13 @@ export function executeListModels({ includeHidden = false, bundledOnly = false }
   };
 }
 
+export async function executeSyncModels(
+  { apply = false, upgradeProfiles = false, providers = null, timeoutMs = 8000 } = {},
+  { runtime, runtimePath = null }
+) {
+  return syncModelConfigs({ runtime, runtimePath, apply, upgradeProfiles, providers, timeoutMs });
+}
+
 export async function executeQuotaStatus({ reset = false, liveAccount = false } = {}, { runtime }) {
   const policy = normalizeRuntimePolicy(runtime);
   const quota = reset ? clearQuotaCooldown(runtime.state_dir) : getQuotaStatus(runtime.state_dir);
@@ -1300,6 +1308,24 @@ async function main() {
     }
 
     if (cmd === 'models') {
+      if (argv[1] === 'sync' || argv.includes('--sync')) {
+        let timeoutMs = 8000;
+        const providers = [];
+        for (let i = 1; i < argv.length; i++) {
+          if (argv[i] === '--timeout-ms' && argv[i + 1]) timeoutMs = Number(argv[++i]);
+          else if (argv[i] === '--provider' && argv[i + 1]) providers.push(argv[++i]);
+        }
+        const res = await executeSyncModels(
+          {
+            apply: argv.includes('--apply'),
+            upgradeProfiles: argv.includes('--upgrade-profiles'),
+            providers: providers.length > 0 ? providers : null,
+            timeoutMs,
+          },
+          { runtime }
+        );
+        return print(res, 0);
+      }
       const res = executeListModels(
         { includeHidden: argv.includes('--all'), bundledOnly: argv.includes('--bundled') },
         { runtime }

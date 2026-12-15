@@ -35,7 +35,7 @@ Work Orders & Operations:
   maca integrate <project> <spec>     Run cross-module integration gate on an isolated snapshot
   maca status <task_id> [--compact]   Inspect task record or specific attempt detail
   maca cancel <task_id>               Terminate an active worker process tree cleanly
-  maca models                         List available Codex models and routing profiles
+  maca models [sync --apply]          List models or auto-discover & sync latest adapter models
   maca quota [--reset]                Inspect or reset 24h quota & cooldown state
   maca estimate <spec.json>           Estimate token/window usage for an order or milestone plan
   maca cleanup [--dry-run]            Prune finished worktrees safely

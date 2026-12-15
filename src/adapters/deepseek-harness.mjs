@@ -36,7 +36,13 @@ export const DEFAULT_DEEPSEEK_ADAPTER_CONFIG = Object.freeze({
   max_completion_tokens_per_turn: 8192,
   max_file_read_bytes: 256 * 1024,
   max_search_files: 500,
-  allowed_models: Object.freeze(['deepseek-chat', 'deepseek-reasoner']),
+  allowed_models: Object.freeze([
+    'deepseek-flash',
+    'deepseek-v4.1-flash-1214',
+    'deepseek-v4-pro',
+    'deepseek-chat',
+    'deepseek-reasoner',
+  ]),
 });
 
 const SENSITIVE_BASENAME_RE = /^(?:\.env(?:\..+)?|.*\.pem|.*\.key|id_rsa(?:\.pub)?|id_ed25519(?:\.pub)?)$/i;

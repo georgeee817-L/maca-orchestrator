@@ -1,4 +1,4 @@
-# MACA — AI 编程模型随心配 · 多智能体协同与安全交付门禁（v2.6）
+# MACA — AI 编程模型随心配 · 多智能体协同与安全交付门禁（v2.7）
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -97,6 +97,7 @@ npm run ui
 
 - **三角色解耦与多后端混跑**：支持在本地面板（`maca ui`）或配置中分别指定主控端、审查后端与执行后端。例如用 GPT / Codex 做架构评审，把隔离 worktree 编码交给 DeepSeek Harness（`dsh-cli` / `deepseek-harness`）、Claude Code（`claude-code`）或 Qwen / GLM / Ollama（`openai-compat`）。
 - **多智能体并行 Worktree 调度（v2.3）**：通过 `maca parallel <batch.json>` 或 MCP 工具 `maca_parallel_run` 同时跑最多 6 个隔离 worktree（默认 3 并发）。运行前会先做大小写不敏感的路径重叠与父子前缀检测，存在写冲突时直接拦截；开启 `--auto-apply` 后仅在所有 `implement` 任务全部通过验收时才顺序落盘。
+- **自动模型探测与无损同步（v2.7 新增 `maca models sync`）**：支持一键探测 Codex CLI、DeepSeek（内置支持 `deepseek-v4.1-flash-1214` / `deepseek-flash`）、Qwen、GLM、本地 Ollama 与 Claude 的线上最新模型列表，走 HTTPS/SSRF 防护与密钥脱敏，默认 `--dry-run` 预览、传入 `--apply`（或在面板点 **「🔄 同步最新模型」** / 调用 MCP `maca_sync_models`）即可增量并集写入 `allowed_models` 与家族别名，绝不覆盖手动自定义项。
 - **评审层与执行层分级路由（已全局接入 `gpt-6.3-astra`）**：
   - 评审层（`maca_review` / `codex_review`）：`light` 与 `standard` 默认走 **`gpt-6.3-astra`**（`medium`），重度审查（`deep`）走 **`gpt-6.3-astra`**（`high`）。
   - 执行层（`maca_implement` / `codex_implement`）：`light` 走 `gpt-6.2-sol`（`high`），`standard` 走 `gpt-6.2-sol`（`xhigh`，500k 上下文主力），`deep` 升级为 **`gpt-6.3-astra`**（`medium`）。
@@ -121,6 +122,7 @@ maca integrate <project_id> orders/integration.json
 maca status <task_id> [--compact] [--attempt <id>]
 maca cancel <task_id>
 maca models
+maca models sync [--apply] [--upgrade-profiles]
 maca quota [--live-account | --reset]
 maca estimate orders/my-task.order.json [--live-account]
 maca doctor
@@ -154,7 +156,7 @@ maca showcase            # 串行 vs 并行 Worktree 基准对比演示
 - `scripts/` — 自动安装与宿主配置生成（`setup.mjs`）、跨版本测试入口（`run-tests.mjs`）、指标统计与对照实验脚本
 - `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
 - `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与串行/并行基准演示（`parallel-worktree-showcase/`）
-- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 66 项，`npm test`）
+- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 69 项，`npm test`）
 
 ## 开源协议
 

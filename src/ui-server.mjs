@@ -17,6 +17,7 @@ import {
   writeSecretsEnvMap,
 } from './config.mjs';
 import { getQuotaStatus, normalizeRuntimePolicy, resolveExecutionProfile, resolveRoleBinding, ROLE_PRESETS } from './policy.mjs';
+import { syncModelConfigs } from './model-sync.mjs';
 import { buildCompactResult, readAttemptDetail } from './summary.mjs';
 import {
   atomicWriteJson,
@@ -718,6 +719,26 @@ export async function startUiServer({
       if (req.method === 'GET' && pathname === '/api/workspaces') {
         const { rt, pj } = getLiveConfig();
         return sendJson(res, 200, listWorkspaceState(rt.state_dir, pj, rt.git_exe));
+      }
+
+      if (req.method === 'POST' && pathname === '/api/models/sync') {
+        const supplied = req.headers['x-maca-token'];
+        if (typeof supplied !== 'string' || supplied !== token) {
+          return sendJson(res, 403, { error: 'Invalid or missing X-MACA-Token' });
+        }
+        const { rt } = getLiveConfig();
+        const body = await readJsonBody(req);
+        const apply = body?.apply === true;
+        const upgradeProfiles = body?.upgrade_profiles === true;
+        const providers = Array.isArray(body?.providers) ? body.providers : null;
+        const result = await syncModelConfigs({
+          runtime: rt,
+          runtimePath: resolvedRuntimePath,
+          apply,
+          upgradeProfiles,
+          providers,
+        });
+        return sendJson(res, 200, result);
       }
 
       if (req.method === 'POST' && pathname === '/api/cleanup') {

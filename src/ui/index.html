@@ -65,6 +65,7 @@
     </div>
     <div class="row">
       <span id="statusBadge" class="pill info">...</span>
+      <button class="btn secondary" id="btnSyncModels" onclick="runModelSync()"></button>
       <button class="btn secondary" id="btnLang" onclick="toggleLang()">EN</button>
       <button class="btn secondary" id="btnRefresh" onclick="refreshAll()"></button>
     </div>
@@ -87,6 +88,7 @@
           <h3 style="margin:0" id="hAdapters"></h3>
           <label class="muted" style="cursor:pointer"><input type="checkbox" id="chkAllAdapters" onchange="renderAdapters()" /> <span id="lblAllAdapters"></span></label>
         </div>
+        <div id="syncModelsMsg" class="muted hidden" style="margin-bottom:10px"></div>
         <table>
           <thead><tr id="adapterThead"></tr></thead>
           <tbody id="adapterRows"></tbody>
@@ -312,6 +314,10 @@
         hdrSub: '本地交付门禁状态面板 · 仅绑定 127.0.0.1 · 绝不回显明文密钥',
         langBtn: 'English',
         refresh: '刷新状态',
+        btnSyncModels: '🔄 同步最新模型',
+        syncRunning: '正在探测各后端最新模型并同步配置...',
+        syncDone: (added, aliases) => `同步完成：新增 ${added} 个可用模型，更新 ${aliases} 个别名。`,
+        syncFail: (e) => `模型同步失败: ${e}`,
         healthy: '运行正常',
         cooldown: 'ChatGPT 冷却中',
         tOverview: '双端总览',
@@ -408,6 +414,10 @@
         hdrSub: 'Local Delivery Gate Dashboard · Loopback 127.0.0.1 Only · Zero Secret Exposure',
         langBtn: '简体中文',
         refresh: 'Refresh',
+        btnSyncModels: '🔄 Sync Models',
+        syncRunning: 'Probing backends for latest models & syncing config...',
+        syncDone: (added, aliases) => `Model sync complete: +${added} new model(s), ${aliases} alias(es) updated.`,
+        syncFail: (e) => `Model sync failed: ${e}`,
         healthy: 'Healthy',
         cooldown: 'ChatGPT Cooldown',
         tOverview: 'Overview',
@@ -517,6 +527,7 @@
       document.getElementById('hdrSub').textContent = t('hdrSub');
       document.getElementById('btnLang').textContent = t('langBtn');
       document.getElementById('btnRefresh').textContent = t('refresh');
+      document.getElementById('btnSyncModels').textContent = t('btnSyncModels');
       document.getElementById('tOverview').textContent = t('tOverview');
       document.getElementById('tRoles').textContent = t('tRoles');
       document.getElementById('tTasks').textContent = t('tTasks');
@@ -793,6 +804,28 @@
       BATCHES = bt.batches || [];
       WORKSPACE_STATE = ws;
       renderAllData();
+    }
+
+    async function runModelSync() {
+      const el = document.getElementById('syncModelsMsg');
+      el.classList.remove('hidden');
+      el.style.color = 'var(--muted)';
+      el.textContent = t('syncRunning');
+      const r = await fetch('/api/models/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-MACA-Token': TOKEN },
+        body: JSON.stringify({ apply: true, upgrade_profiles: true }),
+      });
+      const res = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+      if (r.ok && res.ok) {
+        el.style.color = 'var(--ok)';
+        const aliasCount = Object.keys(res.updated_aliases || {}).length;
+        el.textContent = t('syncDone')(res.total_added_count || 0, aliasCount);
+      } else {
+        el.style.color = 'var(--err)';
+        el.textContent = t('syncFail')(res.error || `HTTP ${r.status}`);
+      }
+      await refreshAll();
     }
 
     async function applyPreset(presetName) {

@@ -12,6 +12,7 @@ import {
   executeListModels,
   executeRunOrder,
   executeStatusTask,
+  executeSyncModels,
   executeUsageEstimate,
 } from './cli.mjs';
 import { loadProjectsConfig, loadRuntimeConfig } from './config.mjs';
@@ -54,6 +55,24 @@ const TOOLS = [
       properties: {
         include_hidden: { type: 'boolean' },
         bundled_only: { type: 'boolean' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'codex_sync_models',
+    description: 'Auto-discover latest available models across Codex CLI, DeepSeek, Qwen, GLM, Ollama, and Claude endpoints, and preview or apply non-destructive updates to config/runtime.json.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        apply: { type: 'boolean', description: 'Set true to persist discovered allowed_models and aliases to config/runtime.json (default false = dry-run preview).' },
+        upgrade_profiles: { type: 'boolean', description: 'Set true to advance GPT Astra/Sol profile slots to newer discovered generations.' },
+        providers: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional adapter/provider filter (e.g. ["codex-cli", "deepseek"]).',
+        },
+        timeout_ms: { type: 'integer', minimum: 500, maximum: 30000 },
       },
       additionalProperties: false,
     },
@@ -344,6 +363,19 @@ async function dispatchTool(rawName, args, configOpts, onProgress = null) {
     return executeListModels(
       { includeHidden: booleanFlag(args.include_hidden, 'include_hidden'), bundledOnly: booleanFlag(args.bundled_only, 'bundled_only') },
       { runtime }
+    );
+  }
+
+  if (name === 'codex_sync_models') {
+    const runtimePath = configOpts?.configDir ? path.join(configOpts.configDir, 'runtime.json') : null;
+    return executeSyncModels(
+      {
+        apply: booleanFlag(args.apply, 'apply') === true,
+        upgradeProfiles: booleanFlag(args.upgrade_profiles, 'upgrade_profiles') === true,
+        providers: Array.isArray(args.providers) ? args.providers : null,
+        timeoutMs: args.timeout_ms ? Number(args.timeout_ms) : 8000,
+      },
+      { runtime, runtimePath }
     );
   }
 

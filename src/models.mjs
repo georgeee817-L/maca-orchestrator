@@ -43,6 +43,8 @@ export const DEFAULT_MODEL_ALIASES = Object.freeze({
   'sol-6.2': 'gpt-6.2-sol',
   'astra-6.3': 'gpt-6.3-astra',
   'astra-6.2': 'gpt-6.2-astra',
+  flash: 'deepseek-flash',
+  'flash-1214': 'deepseek-v4.1-flash-1214',
 });
 
 /**

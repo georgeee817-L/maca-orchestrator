@@ -1,4 +1,4 @@
-# MACA — Mix & Match Any Coding AIs with a Built-In Delivery Gate (`maca-orchestrator` v2.6)
+# MACA — Mix & Match Any Coding AIs with a Built-In Delivery Gate (`maca-orchestrator` v2.7)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -105,6 +105,7 @@ npm run ui
 
 - **Parallel Multi-Agent Worktree Scheduling (v2.3)**: `maca parallel <batch.json>` and MCP `maca_parallel_run` run up to 6 disjoint-scope worktrees concurrently across the same or mixed worker adapters, rejecting overlapping or parent/child `allowed_changes` before spawning any worker, with optional all-or-nothing `--auto-apply`.
 - **Three-Role Decoupling & Multi-Adapter Routing**: Bind controller, reviewer, and executor roles independently across `codex-cli`, `claude-code`, `dsh-cli`, `deepseek-harness`, and `openai-compat` (DeepSeek / Qwen / GLM / Ollama).
+- **Auto Model Discovery & Non-Destructive Sync (`maca models sync` / `maca_sync_models` v2.7)**: Probes Codex CLI, DeepSeek (built-in `deepseek-v4.1-flash-1214` / `deepseek-flash` support), Qwen, GLM, Ollama, and Claude `/models` endpoints with HTTPS/SSRF guards and credential redaction, union-merging newly released models and family aliases into `config/runtime.json` via CLI, MCP, or one-click UI sync without overwriting custom entries.
 - **Dynamic Codex Model Catalog, Routing Tiers & Quota Circuit Breaker (`gpt-6.3-astra` Ready)**: Separated review (`gpt-6.3-astra/medium` or `high`) vs. execution (`gpt-6.2-sol/high` or `xhigh`, escalating to `gpt-6.3-astra/medium` on `deep`) tiers, aliases (`astra`/`astra-6.3` → `gpt-6.3-astra`, `astra-6.2` → `gpt-6.2-astra`), 24h `deep` atomic cap, L4 `--approve-elevated` gate, hard-blocked `ultra`, automatic `429` cooldown, and opt-in API fallback (disabled by default).
 - **Compact Return Summaries & Per-Attempt Log Index**: Deterministic local `--compact` summaries (~75% smaller UTF-8 payloads) with credential redaction and independent per-attempt logs under `state/tasks/<task_id>.attempts/`.
 - **Account Window Calibration & Estimation**: `maca estimate` / `codex_estimate_usage` calibrates 5h/7d ChatGPT Plus window deltas (stripping all account identifiers) for single-order and multi-milestone planning.
@@ -124,6 +125,7 @@ maca integrate <project_id> orders/integration.json
 maca status <task_id> [--compact] [--attempt <id>]
 maca cancel <task_id>
 maca models
+maca models sync [--apply] [--upgrade-profiles]
 maca quota [--live-account | --reset]
 maca doctor
 maca cleanup [--project <id>] [--include-failed] [--dry-run]
@@ -154,7 +156,7 @@ Run `maca showcase` (or `npm run demo:parallel`) on any machine with zero API ke
 - `plugin/` — Portable Antigravity Plugin source (`plugin.json`, `mcp_config.template.json`, `SKILL.md`)
 - `scripts/` — Setup & host config generator (`setup.mjs`), portable test runner (`run-tests.mjs`), metrics & workflow comparison tools
 - `examples/` — Zero-quota contract-mismatch demo (`contract-mismatch-demo/`) & parallel worktree showcase (`parallel-worktree-showcase/`)
-- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (66 tests, `npm test`)
+- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (69 tests, `npm test`)
 
 ## License
 

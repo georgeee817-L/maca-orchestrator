@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
+[![Glama MCP Server](https://glama.ai/mcp/servers/georgeee817-L/maca-orchestrator/badges/score.svg)](https://glama.ai/mcp/servers/georgeee817-L/maca-orchestrator)
 
 **简体中文** | [English](README.en.md)
 
@@ -157,6 +158,12 @@ maca showcase            # 串行 vs 并行 Worktree 基准对比演示
 - `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
 - `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与串行/并行基准演示（`parallel-worktree-showcase/`）
 - `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 69 项，`npm test`）
+
+## 在线查看与 MCP 目录（Glama）
+
+你也可以在 [Glama MCP Server 目录](https://glama.ai/mcp/servers/georgeee817-L/maca-orchestrator) 中提前查看 MACA 的收录信息：
+- 浏览全部 MCP 工具定义与评分报告（Quality Score）
+- 在本地安装前，直接通过 [MCP Inspector](https://glama.ai/mcp/inspector) 在线了解和调试工具接口
 
 ## 开源协议
 

@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
+[![Glama MCP Server](https://glama.ai/mcp/servers/georgeee817-L/maca-orchestrator/badges/score.svg)](https://glama.ai/mcp/servers/georgeee817-L/maca-orchestrator)
 
 [简体中文](README.md) | **English**
 
@@ -157,6 +158,12 @@ Run `maca showcase` (or `npm run demo:parallel`) on any machine with zero API ke
 - `scripts/` — Setup & host config generator (`setup.mjs`), portable test runner (`run-tests.mjs`), metrics & workflow comparison tools
 - `examples/` — Zero-quota contract-mismatch demo (`contract-mismatch-demo/`) & parallel worktree showcase (`parallel-worktree-showcase/`)
 - `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (69 tests, `npm test`)
+
+## Glama MCP Server Listing
+
+MACA is listed on [Glama MCP Servers](https://glama.ai/mcp/servers/georgeee817-L/maca-orchestrator), where you can try it before installing:
+- Browse the server's MCP tools and check its quality score
+- Inspect and test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 

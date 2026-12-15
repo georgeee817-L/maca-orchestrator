@@ -1,0 +1,37 @@
+name: "🔌 Model or CLI Adapter Request / 新增模型或后端适配"
+description: "Request built-in support for a new coding CLI, model slug, or API provider / 申请接入新的编程 CLI、模型或接口厂商"
+title: "[Adapter]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提示：如果目标服务已提供 OpenAI 兼容接口（`/v1/chat/completions` + `/v1/models`），你现在就可以直接在 `maca ui` 的 `openai-compat` 里填入 Base URL 并点击「🔄 同步最新模型」立即使用！
+
+  - type: input
+    id: provider
+    attributes:
+      label: "模型 / CLI / 厂商名称 / Provider or CLI Name"
+      placeholder: "e.g. Gemini CLI / Aider / OpenCode / DeepSeek / Qwen"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "接入形态 / Integration Type"
+      options:
+        - "Local CLI binary (e.g. `codex`, `claude`, `dsh`)"
+        - "OpenAI-compatible HTTP API (`/models` + `/chat/completions`)"
+        - "Custom HTTP API (non-OpenAI format)"
+        - "New default model slug / routing preset"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "官方命令或接口文档说明 / CLI Flags or API Docs"
+      description: "提供官方 CLI 调用方式、模型列表查询方式或参考链接，方便我们快速适配并补充零依赖单测。"
+    validations:
+      required: true

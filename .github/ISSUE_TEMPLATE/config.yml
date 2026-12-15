@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📦 npm Package (maca-orchestrator)
+    url: https://www.npmjs.com/package/maca-orchestrator
+    about: Install or try zero-quota demos via npx maca-orchestrator showcase
+  - name: 🔎 Glama MCP Server Listing & Inspector
+    url: https://glama.ai/mcp/servers/georgeee817-L/maca-orchestrator
+    about: Browse MACA MCP tools, check quality score, or test online with MCP Inspector

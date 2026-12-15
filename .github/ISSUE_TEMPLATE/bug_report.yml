@@ -1,0 +1,67 @@
+name: "🐛 Bug Report / 问题反馈"
+description: "Report a bug, crash, or unexpected delivery-gate behavior / 反馈程序异常、跨平台问题或门禁误判"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先脱敏任何 API Key 或本机私密路径。
+        Thanks for reporting! Please make sure no API keys or private local paths are included.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: "问题描述 / What happened?"
+      description: "请简要描述遇到的问题以及你期望的行为 / Briefly describe the bug and expected behavior."
+      placeholder: "例如：运行 maca parallel 时在 Windows 上提示..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: "操作系统 / Operating System"
+      options:
+        - Windows
+        - macOS
+        - Linux (Ubuntu / Debian / Other)
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: "MACA 与 Node.js 版本 / Versions"
+      placeholder: "e.g. maca-orchestrator 2.7.0, Node.js v22.x"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: host_and_backend
+    attributes:
+      label: "涉及的主控端或后端 / Host & Backends Involved"
+      options:
+        - label: "CLI only (`maca ...`)"
+        - label: "Codex / GPT (`codex-cli`)"
+        - label: "Claude Code (`claude-code`)"
+        - label: "Cursor / Google Antigravity"
+        - label: "DeepSeek Harness (`dsh-cli`)"
+        - label: "OpenAI-Compatible API (`openai-compat`: DeepSeek / Qwen / GLM / Ollama)"
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: "复现步骤 / Steps to Reproduce"
+      placeholder: |
+        1. Run `maca ...`
+        2. See error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`maca doctor` 输出或错误日志 / Logs (Optional)"
+      description: "如方便请粘贴脱敏后的报错输出 / Paste sanitized command output or stack trace."
+      render: text

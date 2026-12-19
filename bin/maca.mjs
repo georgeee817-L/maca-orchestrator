@@ -16,6 +16,7 @@ Usage:
   maca <command> [options]
 
 Setup & Host Integration:
+  maca init [--id <project_id>]       One-command setup + register current Git repo into MACA whitelist
   maca setup [--reset-profiles]       Auto-detect toolchain, init config, install Antigravity plugin
   maca register <id> <path> [opts]    Register a Git repository in the MACA whitelist
   maca host <host> [--out <dir>]      Generate MCP config for antigravity | codex | claude | cursor
@@ -34,7 +35,7 @@ Work Orders & Operations:
   maca apply <task_id>                Transactionally apply verified allowlist changes
   maca integrate <project> <spec>     Run cross-module integration gate on an isolated snapshot
   maca status <task_id> [--compact]   Inspect task record or specific attempt detail
-  maca receipt <id> [--batch|--json]  Generate a PR-ready Markdown/JSON verification receipt (--verify <file.json>)
+  maca receipt <id> [--batch|--json]  Generate PR Markdown/JSON receipt (--collapsible, --verify <file.json>)
   maca cancel <task_id>               Terminate an active worker process tree cleanly
   maca models [sync --apply]          List models or auto-discover & sync latest adapter models
   maca quota [--reset]                Inspect or reset 24h quota & cooldown state
@@ -77,7 +78,9 @@ if (cmd === '-v' || cmd === '--version' || cmd === 'version') {
   process.exit(0);
 }
 
-if (cmd === 'setup') {
+if (cmd === 'init') {
+  forward(path.join('scripts', 'setup.mjs'), ['init-repo', ...argv.slice(1)]);
+} else if (cmd === 'setup') {
   forward(path.join('scripts', 'setup.mjs'), argv.slice(1));
 } else if (cmd === 'register' || cmd === 'host') {
   forward(path.join('scripts', 'setup.mjs'), argv);

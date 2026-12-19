@@ -1,0 +1,56 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.georgeee817-L/maca-orchestrator",
+  "title": "MACA — Multi-Agent Cooperative Architects",
+  "description": "Zero-dependency Multi-Agent Delivery Gate & MCP Orchestrator: mix and match coding AIs across parallel isolated git worktrees with independent snapshot verification, rollback-safe patching, and SHA-256 PR verification receipts.",
+  "version": "2.9.0",
+  "websiteUrl": "https://github.com/georgeee817-L/maca-orchestrator",
+  "repository": {
+    "url": "https://github.com/georgeee817-L/maca-orchestrator",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "maca-orchestrator",
+      "version": "2.9.0",
+      "runtimeHint": "npx",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MACA_HOME",
+          "description": "Optional override for writable MACA config and state directory (defaults to ~/.maca).",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "DEEPSEEK_API_KEY",
+          "description": "Optional API key when using DeepSeek Harness (dsh-cli) or DeepSeek OpenAI-compatible backend.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "description": "Optional API key when using Claude Code adapter.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "GEMINI_API_KEY",
+          "description": "Optional API key when using Gemini CLI adapter.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

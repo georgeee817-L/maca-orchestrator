@@ -1,6 +1,7 @@
 {
   "name": "maca-orchestrator",
-  "version": "2.8.0",
+  "mcpName": "io.github.georgeee817-L/maca-orchestrator",
+  "version": "2.9.0",
   "type": "module",
   "description": "Zero-dependency Node.js Multi-Agent Delivery Gate & MCP Orchestrator — isolated git worktrees, independent verification, PR verification receipts, and transactional allowlist patching across Codex, Claude Code, Gemini CLI, OpenCode, DeepSeek Harness, and OpenAI-compatible APIs.",
   "license": "MIT",
@@ -22,6 +23,7 @@
     "examples/parallel-worktree-showcase/",
     "README.md",
     "README.en.md",
+    "server.json",
     "LICENSE"
   ],
   "repository": {

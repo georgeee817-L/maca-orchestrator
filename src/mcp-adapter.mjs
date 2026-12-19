@@ -256,6 +256,7 @@ const TOOLS = [
       properties: {
         id: { type: 'string', description: 'Task ID or Batch ID.' },
         type: { type: 'string', enum: ['auto', 'task', 'batch'], description: 'Record kind (default auto checks task then batch).' },
+        collapsible: { type: 'boolean', description: 'Set true to wrap file lists and test tables in collapsible GitHub <details> blocks for compact PR comments.' },
       },
       additionalProperties: false,
     },
@@ -469,7 +470,7 @@ async function dispatchTool(rawName, args, configOpts, onProgress = null) {
 
   if (name === 'codex_receipt') {
     return executeReceipt(
-      { id: args.id, type: args.type || 'auto' },
+      { id: args.id, type: args.type || 'auto', collapsible: booleanFlag(args.collapsible, 'collapsible') === true },
       { runtime }
     );
   }

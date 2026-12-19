@@ -1178,7 +1178,7 @@ export async function executeSyncModels(
 }
 
 export function executeReceipt(
-  { id = null, type = 'auto', verifyFile = null } = {},
+  { id = null, type = 'auto', verifyFile = null, collapsible = false } = {},
   { runtime }
 ) {
   if (verifyFile) {
@@ -1186,7 +1186,7 @@ export function executeReceipt(
     const raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
     return verifyReceiptIntegrity(raw);
   }
-  return generateReceipt({ stateDir: runtime.state_dir, id, type });
+  return generateReceipt({ stateDir: runtime.state_dir, id, type, collapsible });
 }
 
 export async function executeQuotaStatus({ reset = false, liveAccount = false } = {}, { runtime }) {
@@ -1316,7 +1316,8 @@ async function main() {
         return print({ ok: false, error: 'Usage: maca receipt <task_id|batch_id> [--batch] [--json] [--out <file>] | maca receipt --verify <file.json>' }, 1);
       }
       const type = argv.includes('--batch') ? 'batch' : (argv.includes('--task') ? 'task' : 'auto');
-      const res = executeReceipt({ id: targetId, type }, { runtime });
+      const collapsible = argv.includes('--collapsible');
+      const res = executeReceipt({ id: targetId, type, collapsible }, { runtime });
       if (!res.ok) return print(res, 1);
       const asJson = argv.includes('--json');
       if (outFile) {

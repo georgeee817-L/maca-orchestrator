@@ -98,7 +98,7 @@ function extractTaskPayload(rec) {
   });
 }
 
-function renderTaskMarkdown(payload, digest) {
+function renderTaskMarkdown(payload, digest, { collapsible = false } = {}) {
   const lines = [];
   lines.push(`### 🛡️ MACA Verification Receipt — \`${payload.task_id}\``);
   lines.push('');
@@ -120,9 +120,13 @@ function renderTaskMarkdown(payload, digest) {
 
   if (payload.audit) {
     lines.push('');
-    lines.push(
-      `**Filesystem Baseline Audit:** ${payload.audit.passed ? '✅ Passed' : '❌ Failed'} (${payload.audit.changed_files.length} changed file(s), ${payload.audit.violations_count} violation(s))`
-    );
+    const auditTitle = `Filesystem Baseline Audit: ${payload.audit.passed ? '✅ Passed' : '❌ Failed'} (${payload.audit.changed_files.length} changed file(s), ${payload.audit.violations_count} violation(s))`;
+    if (collapsible && payload.audit.changed_files.length > 0) {
+      lines.push(`<details><summary><strong>${auditTitle}</strong></summary>`);
+      lines.push('');
+    } else {
+      lines.push(`**${auditTitle}**`);
+    }
     if (payload.audit.changed_files.length > 0) {
       for (const f of payload.audit.changed_files.slice(0, 25)) {
         lines.push(`- \`[${f.kind}]\` \`${f.path}\``);
@@ -131,13 +135,20 @@ function renderTaskMarkdown(payload, digest) {
         lines.push(`- _...and ${payload.audit.changed_files.length - 25} more file(s)_`);
       }
     }
+    if (collapsible && payload.audit.changed_files.length > 0) {
+      lines.push('');
+      lines.push('</details>');
+    }
   }
 
   if (payload.verify) {
     lines.push('');
-    lines.push(
-      `**Isolated Snapshot Verification:** ${payload.verify.passed ? '✅ Passed' : '❌ Failed'} (${payload.verify.passed_count}/${payload.verify.total_count})`
-    );
+    const verifyTitle = `Isolated Snapshot Verification: ${payload.verify.passed ? '✅ Passed' : '❌ Failed'} (${payload.verify.passed_count}/${payload.verify.total_count})`;
+    if (collapsible && payload.verify.results.length > 0) {
+      lines.push(`<details><summary><strong>${verifyTitle}</strong></summary>`);
+    } else {
+      lines.push(`**${verifyTitle}**`);
+    }
     if (payload.verify.results.length > 0) {
       lines.push('');
       lines.push('| Check | Status | Exit | Duration |');
@@ -148,6 +159,10 @@ function renderTaskMarkdown(payload, digest) {
         );
       }
     }
+    if (collapsible && payload.verify.results.length > 0) {
+      lines.push('');
+      lines.push('</details>');
+    }
   }
 
   lines.push('');
@@ -156,7 +171,7 @@ function renderTaskMarkdown(payload, digest) {
   return lines.join('\n');
 }
 
-function renderBatchMarkdown(payload, digest) {
+function renderBatchMarkdown(payload, digest, { collapsible = false } = {}) {
   const lines = [];
   lines.push(`### 🛡️ MACA Parallel Batch Verification Receipt — \`${payload.batch_id}\``);
   lines.push('');
@@ -170,6 +185,10 @@ function renderBatchMarkdown(payload, digest) {
 
   if (payload.tasks.length > 0) {
     lines.push('');
+    if (collapsible) {
+      lines.push(`<details><summary><strong>Task Breakdown (${payload.tasks.length} task(s))</strong></summary>`);
+      lines.push('');
+    }
     lines.push('| Task | Mode | Worker / Model | Status | Changed Files |');
     lines.push('| :--- | :--- | :--- | :---: | :---: |');
     for (const t of payload.tasks) {
@@ -177,6 +196,10 @@ function renderBatchMarkdown(payload, digest) {
       lines.push(
         `| \`${t.task_id}\` | \`${t.mode || '—'}\` | \`${worker}\` | ${statusBadge(t.status, t.passed)} | ${t.changed_files_count ?? '—'} |`
       );
+    }
+    if (collapsible) {
+      lines.push('');
+      lines.push('</details>');
     }
   }
 
@@ -186,7 +209,7 @@ function renderBatchMarkdown(payload, digest) {
   return lines.join('\n');
 }
 
-export function generateTaskReceipt({ stateDir, taskId }) {
+export function generateTaskReceipt({ stateDir, taskId, collapsible = false }) {
   validateTaskId(taskId);
   const rec = readTaskRecord(stateDir, taskId);
   if (!rec) {
@@ -197,7 +220,7 @@ export function generateTaskReceipt({ stateDir, taskId }) {
   }
   const payload = extractTaskPayload(rec);
   const digest = computeReceiptDigest(payload);
-  const markdown = renderTaskMarkdown(payload, digest);
+  const markdown = renderTaskMarkdown(payload, digest, { collapsible: Boolean(collapsible) });
   return {
     ok: true,
     schema_version: RECEIPT_SCHEMA_VERSION,
@@ -210,7 +233,7 @@ export function generateTaskReceipt({ stateDir, taskId }) {
   };
 }
 
-export function generateBatchReceipt({ stateDir, batchId }) {
+export function generateBatchReceipt({ stateDir, batchId, collapsible = false }) {
   validateTaskId(batchId);
   const batchPath = path.join(stateDir, 'batches', `${batchId}.json`);
   if (!fs.existsSync(batchPath)) {
@@ -264,7 +287,7 @@ export function generateBatchReceipt({ stateDir, batchId }) {
   });
 
   const digest = computeReceiptDigest(payload);
-  const markdown = renderBatchMarkdown(payload, digest);
+  const markdown = renderBatchMarkdown(payload, digest, { collapsible: Boolean(collapsible) });
   return {
     ok: true,
     schema_version: RECEIPT_SCHEMA_VERSION,
@@ -277,17 +300,17 @@ export function generateBatchReceipt({ stateDir, batchId }) {
   };
 }
 
-export function generateReceipt({ stateDir, id, type = 'auto' }) {
+export function generateReceipt({ stateDir, id, type = 'auto', collapsible = false }) {
   validateTaskId(id);
   if (type === 'batch') {
-    return generateBatchReceipt({ stateDir, batchId: id });
+    return generateBatchReceipt({ stateDir, batchId: id, collapsible });
   }
   if (type === 'task') {
-    return generateTaskReceipt({ stateDir, taskId: id });
+    return generateTaskReceipt({ stateDir, taskId: id, collapsible });
   }
-  const taskRes = generateTaskReceipt({ stateDir, taskId: id });
+  const taskRes = generateTaskReceipt({ stateDir, taskId: id, collapsible });
   if (taskRes.ok) return taskRes;
-  const batchRes = generateBatchReceipt({ stateDir, batchId: id });
+  const batchRes = generateBatchReceipt({ stateDir, batchId: id, collapsible });
   if (batchRes.ok) return batchRes;
   return {
     ok: false,

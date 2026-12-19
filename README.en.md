@@ -1,4 +1,4 @@
-# MACA — Mix & Match Any Coding AIs with a Built-In Delivery Gate (`maca-orchestrator` v2.8)
+# MACA — Mix & Match Any Coding AIs with a Built-In Delivery Gate (`maca-orchestrator` v2.9)
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -64,13 +64,10 @@ npm install -g maca-orchestrator
 # Try the zero-quota contract-mismatch verification demo immediately (no Codex login required)
 maca demo
 
-# 1. Auto-detect toolchain & initialize ~/.maca/config/*.json + host MCP config
-maca setup
-#    Or generate configs for Codex / Claude Code / Cursor:
-#    maca host codex|claude|cursor|antigravity
-
-# 2. Register a Git repository you want MACA to orchestrate
-maca register my-app /path/to/my-app --modes review,implement,integrate --shared-dep node_modules
+# 1. One-command onboarding inside your Git repo (auto-detects installed CLIs & registers current repo)
+maca init
+#    Or step-by-step: maca setup / maca register my-app /path/to/my-app
+#    Generate host MCP config: maca host codex|claude|cursor|antigravity
 
 # 3. Verify environment & launch the local bilingual dashboard
 maca doctor
@@ -128,7 +125,7 @@ maca verify <task_id>
 maca apply <task_id>
 maca integrate <project_id> orders/integration.json
 maca status <task_id> [--compact] [--attempt <id>]
-maca receipt <task_id|batch_id> [--batch] [--json] [--out receipt.json]
+maca receipt <task_id|batch_id> [--batch] [--collapsible] [--json] [--out receipt.json]
 maca receipt --verify receipt.json
 maca cancel <task_id>
 maca models
@@ -163,7 +160,7 @@ Run `maca showcase` (or `npm run demo:parallel`) on any machine with zero API ke
 - `plugin/` — Portable Antigravity Plugin source (`plugin.json`, `mcp_config.template.json`, `SKILL.md`)
 - `scripts/` — Setup & host config generator (`setup.mjs`), portable test runner (`run-tests.mjs`), metrics & workflow comparison tools
 - `examples/` — Zero-quota contract-mismatch demo (`contract-mismatch-demo/`) & parallel worktree showcase (`parallel-worktree-showcase/`)
-- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (72 tests, `npm test`)
+- `tests/` — Automated unit, integration, security, parallel scheduling, UI, and tarball smoke tests (75 tests, `npm test`)
 
 ## Glama MCP Server Listing
 

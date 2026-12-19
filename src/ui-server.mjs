@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { resolveClaudeConfig } from './adapters/claude-code.mjs';
 import { resolveDeepSeekConfig } from './adapters/deepseek-harness.mjs';
 import { resolveDshConfig } from './adapters/dsh-cli.mjs';
+import { resolveGeminiConfig } from './adapters/gemini-cli.mjs';
 import { listAdapters } from './adapters/index.mjs';
 import { BUILTIN_OPENAI_COMPAT_PROVIDERS, resolveOpenAiCompatConfig } from './adapters/openai-compat.mjs';
+import { resolveOpenCodeConfig } from './adapters/opencode-cli.mjs';
 import {
   loadProjectsConfig,
   loadRuntimeConfig,
@@ -99,6 +101,8 @@ function buildOverviewPayload({ runtime, projectsConfig, resolvedRuntimePath = n
 
   const dshCfg = resolveDshConfig(runtime);
   const claudeCfg = resolveClaudeConfig(runtime);
+  const geminiCfg = resolveGeminiConfig(runtime);
+  const opencodeCfg = resolveOpenCodeConfig(runtime);
   const dsCfg = resolveDeepSeekConfig(runtime);
 
   const providerNames = new Set([
@@ -181,6 +185,24 @@ function buildOverviewPayload({ runtime, projectsConfig, resolvedRuntimePath = n
         auth_summary: `Claude CLI / ${claudeCfg.api_key_env_var}`,
         api_key_env_var: claudeCfg.api_key_env_var,
         api_key_configured: isEnvConfigured(claudeCfg.api_key_env_var),
+      };
+    }
+    if (a.id === 'gemini-cli') {
+      return {
+        ...baseMeta,
+        configured: Boolean(geminiCfg.gemini_exe && fs.existsSync(geminiCfg.gemini_exe)),
+        auth_summary: `Gemini CLI / ${geminiCfg.api_key_env_var}`,
+        api_key_env_var: geminiCfg.api_key_env_var,
+        api_key_configured: isEnvConfigured(geminiCfg.api_key_env_var) || isEnvConfigured('GOOGLE_API_KEY'),
+      };
+    }
+    if (a.id === 'opencode-cli') {
+      return {
+        ...baseMeta,
+        configured: Boolean(opencodeCfg.opencode_exe && fs.existsSync(opencodeCfg.opencode_exe)),
+        auth_summary: `OpenCode CLI / ${opencodeCfg.api_key_env_var}`,
+        api_key_env_var: opencodeCfg.api_key_env_var,
+        api_key_configured: isEnvConfigured(opencodeCfg.api_key_env_var),
       };
     }
     if (a.id === 'deepseek-harness') {
@@ -723,7 +745,8 @@ export async function startUiServer({
         const { rt } = getLiveConfig();
         const targetId = decodeURIComponent(receiptMatch[1]);
         const type = urlObj.searchParams.get('type') || 'auto';
-        const receipt = generateReceipt({ stateDir: rt.state_dir, id: targetId, type });
+        const collapsible = urlObj.searchParams.get('collapsible') === '1' || urlObj.searchParams.get('collapsible') === 'true';
+        const receipt = generateReceipt({ stateDir: rt.state_dir, id: targetId, type, collapsible });
         return sendJson(res, receipt.ok ? 200 : 404, receipt);
       }
 

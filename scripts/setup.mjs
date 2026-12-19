@@ -115,6 +115,20 @@ export function detectCodexExe(nodeExe) {
   return firstExistingFile(candidates);
 }
 
+export function detectOptionalCli(binaryName) {
+  const whereCmd = process.platform === 'win32' ? 'where.exe' : 'which';
+  const r = runDirect(whereCmd, [binaryName]);
+  if (r.error || r.status !== 0) return null;
+  const candidates = [];
+  for (const line of (r.stdout || '').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed && !trimmed.toLowerCase().endsWith('.ps1')) {
+      candidates.push(trimmed);
+    }
+  }
+  return firstExistingFile(candidates);
+}
+
 export function registerProject({
   projectId,
   rootPath,
@@ -373,6 +387,7 @@ export function initSetup({
   homeDir = null,
   pluginBaseDir = null,
   resetProfiles = false,
+  allowMissingCodex = false,
 } = {}) {
   const effectiveHome = homeDir
     ? path.resolve(homeDir)
@@ -382,15 +397,20 @@ export function initSetup({
   if (!gitExe) {
     throw new Error('Could not locate git executable. Install Git for Windows / MinGit and re-run setup.');
   }
-  const codexExe = detectCodexExe(nodeExe);
-  if (!codexExe) {
+  const detectedCodex = detectCodexExe(nodeExe);
+  if (!detectedCodex && !allowMissingCodex) {
     throw new Error('Could not locate @openai/codex binary. Run npm install -g @openai/codex and re-run setup.');
   }
-
-  const verRes = runDirect(codexExe, ['--version']);
-  const codexVersion = (verRes.stdout || '').trim().split(/\s+/).pop() || 'unknown';
-  const loginRes = runDirect(codexExe, ['login', 'status']);
+  const codexExe = detectedCodex || nodeExe;
+  const verRes = detectedCodex ? runDirect(codexExe, ['--version']) : { stdout: '' };
+  const codexVersion = detectedCodex ? ((verRes.stdout || '').trim().split(/\s+/).pop() || 'unknown') : 'not-installed';
+  const loginRes = detectedCodex ? runDirect(codexExe, ['login', 'status']) : { stdout: 'codex_not_installed' };
   const loginStatus = (loginRes.stdout || loginRes.stderr || '').trim();
+
+  const detectedClaude = detectOptionalCli('claude');
+  const detectedGemini = detectOptionalCli('gemini');
+  const detectedOpenCode = detectOptionalCli('opencode');
+  const detectedDsh = detectOptionalCli('dsh');
 
   const runtimePath = path.join(effectiveHome, 'config', 'runtime.json');
   let prevRuntime = {};
@@ -447,6 +467,41 @@ export function initSetup({
     },
     proxy_url: prevRuntime.proxy_url ?? null,
     state_dir: prevRuntime.state_dir || path.join(effectiveHome, 'state'),
+    adapters: {
+      ...(prevRuntime.adapters && typeof prevRuntime.adapters === 'object' ? prevRuntime.adapters : {}),
+      ...(detectedClaude || prevRuntime.adapters?.claude_code
+        ? {
+            claude_code: {
+              ...(prevRuntime.adapters?.claude_code || {}),
+              ...(detectedClaude && !prevRuntime.adapters?.claude_code?.claude_exe ? { claude_exe: detectedClaude } : {}),
+            },
+          }
+        : {}),
+      ...(detectedGemini || prevRuntime.adapters?.gemini_cli
+        ? {
+            gemini_cli: {
+              ...(prevRuntime.adapters?.gemini_cli || {}),
+              ...(detectedGemini && !prevRuntime.adapters?.gemini_cli?.gemini_exe ? { gemini_exe: detectedGemini } : {}),
+            },
+          }
+        : {}),
+      ...(detectedOpenCode || prevRuntime.adapters?.opencode_cli
+        ? {
+            opencode_cli: {
+              ...(prevRuntime.adapters?.opencode_cli || {}),
+              ...(detectedOpenCode && !prevRuntime.adapters?.opencode_cli?.opencode_exe ? { opencode_exe: detectedOpenCode } : {}),
+            },
+          }
+        : {}),
+      ...(detectedDsh || prevRuntime.adapters?.dsh_cli
+        ? {
+            dsh_cli: {
+              ...(prevRuntime.adapters?.dsh_cli || {}),
+              ...(detectedDsh && !prevRuntime.adapters?.dsh_cli?.dsh_exe ? { dsh_exe: detectedDsh } : {}),
+            },
+          }
+        : {}),
+    },
   };
 
   fs.mkdirSync(path.join(effectiveHome, 'orders'), { recursive: true });
@@ -480,16 +535,102 @@ export function initSetup({
     projects_path: projectsPath,
     node_exe: nodeExe,
     git_exe: gitExe,
-    codex_exe: codexExe,
+    codex_exe: detectedCodex,
     codex_version: codexVersion,
     login_status: loginStatus,
+    detected_adapters: {
+      'codex-cli': Boolean(detectedCodex),
+      'claude-code': Boolean(detectedClaude || runtimeCfg.adapters?.claude_code?.claude_exe),
+      'gemini-cli': Boolean(detectedGemini || runtimeCfg.adapters?.gemini_cli?.gemini_exe),
+      'opencode-cli': Boolean(detectedOpenCode || runtimeCfg.adapters?.opencode_cli?.opencode_exe),
+      'dsh-cli': Boolean(detectedDsh || runtimeCfg.adapters?.dsh_cli?.dsh_exe),
+    },
     plugin_dir: pluginInfo.plugin_dir,
+  };
+}
+
+function sanitizeProjectId(rawName) {
+  const cleaned = String(rawName || 'project')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^[._-]+|[._-]+$/g, '');
+  return cleaned || 'my-project';
+}
+
+export function initCurrentRepo({
+  cwd = process.cwd(),
+  projectId = null,
+  modes = ['review', 'implement', 'integrate'],
+  resetProfiles = false,
+  repoRoot = ORCH_ROOT,
+  homeDir = null,
+  pluginBaseDir = null,
+} = {}) {
+  const setup = initSetup({
+    repoRoot,
+    homeDir,
+    pluginBaseDir,
+    resetProfiles,
+    allowMissingCodex: true,
+  });
+  const configDir = path.dirname(setup.runtime_path);
+  const topRes = runDirect(setup.git_exe, ['-c', 'core.quotepath=false', 'rev-parse', '--show-toplevel'], {
+    cwd: path.resolve(cwd),
+  });
+  let registered = null;
+  let gitWarning = null;
+  if (!topRes.error && topRes.status === 0 && topRes.stdout.trim()) {
+    const gitTop = fs.realpathSync.native ? fs.realpathSync.native(topRes.stdout.trim()) : fs.realpathSync(topRes.stdout.trim());
+    const id = projectId ? String(projectId).trim() : sanitizeProjectId(path.basename(gitTop));
+    const sharedDeps = fs.existsSync(path.join(gitTop, 'node_modules')) ? ['node_modules'] : [];
+    registered = registerProject({
+      projectId: id,
+      rootPath: gitTop,
+      modes,
+      sharedDeps,
+      configDir,
+    });
+  } else {
+    gitWarning = 'Current directory is not inside a Git repository; run `maca init` inside a Git repo or use `maca register <id> <path>`.';
+  }
+  return {
+    initialized: true,
+    setup,
+    registered,
+    ...(gitWarning ? { warning: gitWarning } : {}),
+    next_steps: [
+      'maca ui                              # Open the local bilingual dashboard',
+      'maca models sync --apply             # Auto-discover latest CLI & API models',
+      'maca host cursor|claude|codex        # Print MCP config snippet for your IDE/host',
+      'maca showcase                        # Try zero-quota parallel worktree benchmark',
+    ],
   };
 }
 
 function main() {
   const argv = process.argv.slice(2);
   const sub = argv[0];
+
+  if (sub === 'init-repo') {
+    let projectId = null;
+    let modes = ['review', 'implement', 'integrate'];
+    for (let i = 1; i < argv.length; i++) {
+      if ((argv[i] === '--id' || argv[i] === '--project') && argv[i + 1]) {
+        projectId = argv[++i];
+      } else if (argv[i] === '--modes' && argv[i + 1]) {
+        modes = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
+      }
+    }
+    const summary = initCurrentRepo({
+      cwd: process.cwd(),
+      projectId,
+      modes,
+      resetProfiles: argv.includes('--reset-profiles'),
+    });
+    process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+    return;
+  }
 
   if (!sub || sub === 'init' || sub === '--reset-profiles') {
     const summary = initSetup({ resetProfiles: argv.includes('--reset-profiles') });

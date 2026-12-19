@@ -1,4 +1,4 @@
-# MACA — AI 编程模型随心配 · 多智能体协同与安全交付门禁（v2.8）
+# MACA — AI 编程模型随心配 · 多智能体协同与安全交付门禁（v2.9）
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -62,13 +62,10 @@ npm install -g maca-orchestrator
 # 零额度试跑跨模块契约冲突拦截演示（无需先登录 Codex）
 maca demo
 
-# 1. 自动探测工具链，生成 ~/.maca/config/*.json 并安装宿主配置
-maca setup
-#    或单独为某个主控端生成接入配置：
-#    maca host codex|claude|cursor|antigravity
-
-# 2. 把需要协作的 Git 仓库加入白名单
-maca register my-app /path/to/my-app --modes review,implement,integrate --shared-dep node_modules
+# 1. 在你的 Git 仓库里一键初始化（自动探测本机 CLI 后端 + 自动注册当前仓库到白名单）
+maca init
+#    或分步执行：maca setup / maca register my-app /path/to/my-app
+#    为指定主控端生成接入配置：maca host codex|claude|cursor|antigravity
 
 # 3. 检查环境并打开本地中英双语面板
 maca doctor
@@ -125,7 +122,7 @@ maca integrate <project_id> orders/integration.json
 
 # 状态、验收单、取消、清理与健康检查
 maca status <task_id> [--compact] [--attempt <id>]
-maca receipt <task_id|batch_id> [--batch] [--json] [--out receipt.json]
+maca receipt <task_id|batch_id> [--batch] [--collapsible] [--json] [--out receipt.json]
 maca receipt --verify receipt.json
 maca cancel <task_id>
 maca models
@@ -163,7 +160,7 @@ maca showcase            # 串行 vs 并行 Worktree 基准对比演示
 - `scripts/` — 自动安装与宿主配置生成（`setup.mjs`）、跨版本测试入口（`run-tests.mjs`）、指标统计与对照实验脚本
 - `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
 - `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与串行/并行基准演示（`parallel-worktree-showcase/`）
-- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 72 项，`npm test`）
+- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 75 项，`npm test`）
 
 ## 在线查看与 MCP 目录（Glama）
 

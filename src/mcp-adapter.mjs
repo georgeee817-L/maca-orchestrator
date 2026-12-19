@@ -10,6 +10,7 @@ import {
   executeDoctor,
   executeIntegrateProject,
   executeListModels,
+  executeReceipt,
   executeRunOrder,
   executeStatusTask,
   executeSyncModels,
@@ -90,7 +91,7 @@ const TOOLS = [
         base_commit: { type: 'string', description: 'Optional commit SHA; defaults to current project HEAD.' },
         session_id: { type: 'string', description: 'Optional Codex thread_id to resume when rework=true.' },
         rework: { type: 'boolean', description: 'Set true to resume/rework an existing review task.' },
-        adapter: { type: 'string', enum: ['codex-cli', 'claude-code', 'dsh-cli', 'deepseek-harness', 'openai-compat'], description: 'Optional worker adapter override (default comes from roles/profile or codex-cli).' },
+        adapter: { type: 'string', enum: ['codex-cli', 'claude-code', 'gemini-cli', 'opencode-cli', 'dsh-cli', 'deepseek-harness', 'openai-compat'], description: 'Optional worker adapter override (default comes from roles/profile or codex-cli).' },
         provider: { type: 'string', description: 'Optional provider name when adapter="openai-compat" (e.g. deepseek, qwen, glm, ollama).' },
         profile: { type: 'string', enum: ['light', 'standard', 'deep'], description: 'Review-layer routing profile (light/standard=gpt-6.3-astra/medium, deep=gpt-6.3-astra/high [high-stakes blind/red-team reviews; subject to 24h deep budget cap]). Explicit model/reasoning_effort/timeout_sec override profile defaults.' },
         model: { type: 'string', description: 'Optional Codex model slug (e.g. gpt-6.3-astra, gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-terra, gpt-6-luna, or any slug from codex_list_models) or alias (astra, astra-6.3, astra-6.2, sol, terra, luna). Overrides profile model.' },
@@ -142,7 +143,7 @@ const TOOLS = [
         session_id: { type: 'string' },
         rework: { type: 'boolean' },
         max_code_retries: { type: 'integer' },
-        adapter: { type: 'string', enum: ['codex-cli', 'claude-code', 'dsh-cli', 'deepseek-harness', 'openai-compat'], description: 'Optional worker adapter override (default comes from roles/profile or codex-cli).' },
+        adapter: { type: 'string', enum: ['codex-cli', 'claude-code', 'gemini-cli', 'opencode-cli', 'dsh-cli', 'deepseek-harness', 'openai-compat'], description: 'Optional worker adapter override (default comes from roles/profile or codex-cli).' },
         provider: { type: 'string', description: 'Optional provider name when adapter="openai-compat" (e.g. deepseek, qwen, glm, ollama).' },
         profile: { type: 'string', enum: ['light', 'standard', 'deep'], description: 'Execution-layer routing profile (light=gpt-6.2-sol/high, standard=gpt-6.2-sol/xhigh [default workhorse, 500k ctx], deep=gpt-6.3-astra/medium [strictly restricted to stubborn root-cause or kernel concurrency/rollback bugs; subject to 24h deep budget cap]). Explicit model/reasoning_effort/timeout_sec override profile defaults.' },
         model: { type: 'string', description: 'Optional Codex model slug (e.g. gpt-6.3-astra, gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-terra, gpt-6-luna, or any slug from codex_list_models) or alias (astra, astra-6.3, astra-6.2, sol, terra, luna). Overrides profile model.' },
@@ -242,6 +243,19 @@ const TOOLS = [
         task_id: { type: 'string' },
         attempt_id: { type: 'string', description: 'Optional attempt ID (e.g. "1.1", "2.1", "v1") to retrieve that specific attempt detail JSON on demand.' },
         compact: { type: 'boolean', description: 'Set true to return a bounded compact summary when attempt_id is not specified.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'codex_receipt',
+    description: 'Generate a privacy-safe, PR-ready Markdown + JSON verification receipt with canonical SHA-256 integrity digest for a completed task or parallel batch.',
+    inputSchema: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: { type: 'string', description: 'Task ID or Batch ID.' },
+        type: { type: 'string', enum: ['auto', 'task', 'batch'], description: 'Record kind (default auto checks task then batch).' },
       },
       additionalProperties: false,
     },
@@ -451,6 +465,13 @@ async function dispatchTool(rawName, args, configOpts, onProgress = null) {
 
   if (name === 'codex_doctor') {
     return executeDoctor({ runtime, projectsConfig });
+  }
+
+  if (name === 'codex_receipt') {
+    return executeReceipt(
+      { id: args.id, type: args.type || 'auto' },
+      { runtime }
+    );
   }
 
   if (name === 'codex_cleanup') {

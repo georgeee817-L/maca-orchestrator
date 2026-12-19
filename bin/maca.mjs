@@ -34,6 +34,7 @@ Work Orders & Operations:
   maca apply <task_id>                Transactionally apply verified allowlist changes
   maca integrate <project> <spec>     Run cross-module integration gate on an isolated snapshot
   maca status <task_id> [--compact]   Inspect task record or specific attempt detail
+  maca receipt <id> [--batch|--json]  Generate a PR-ready Markdown/JSON verification receipt (--verify <file.json>)
   maca cancel <task_id>               Terminate an active worker process tree cleanly
   maca models [sync --apply]          List models or auto-discover & sync latest adapter models
   maca quota [--reset]                Inspect or reset 24h quota & cooldown state

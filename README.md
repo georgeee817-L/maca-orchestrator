@@ -1,4 +1,4 @@
-# MACA — AI 编程模型随心配 · 多智能体协同与安全交付门禁（v2.7）
+# MACA — AI 编程模型随心配 · 多智能体协同与安全交付门禁（v2.8）
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
@@ -9,7 +9,11 @@
 > **一句话说人话：AI 编程模型随心配，还自带“验收门禁”。**
 > 想让 **GPT-6.3-Astra** 当审稿人、**DeepSeek / Claude / Sol** 同时并行写不同模块、本地 **Ollama / Qwen / GLM** 跑日常任务？随你混搭。每个 AI 都在独立隔离副本（`git worktree`）里干活，**不信口头自夸，真跑完测试、核对过改动清单才允许落盘到你的主仓库。**
 
-MACA（Multi-Agent Cooperative Architects）是一个零第三方依赖的 Node.js 工具，可挂载到任意支持 MCP 的主控端（Codex / GPT、Claude Code、Cursor、Google Antigravity），安全调度多个审查与编码后端（`codex-cli`、`claude-code`、DeepSeek Harness `dsh-cli`，以及覆盖 DeepSeek / Qwen / GLM / Ollama 的 `openai-compat`）。
+MACA（Multi-Agent Cooperative Architects）是一个零第三方依赖的 Node.js 工具，可挂载到任意支持 MCP 的主控端（Codex / GPT、Claude Code、Cursor、Google Antigravity），安全调度 **7 种原生审查与编码后端**（`codex-cli`、`claude-code`、`gemini-cli`、`opencode-cli`、DeepSeek Harness `dsh-cli`，以及覆盖 DeepSeek / Qwen / GLM / Ollama 的 `openai-compat`），并输出可离线防篡改校验的 **PR 交付验收单（`maca receipt`）**。
+
+<p align="center">
+  <img src="docs/assets/maca-demo.svg" alt="MACA v2.8 动态演示 — 写前冲突拦截、4 并发隔离 Worktree、独立交付门禁与 PR 验收单" width="100%" />
+</p>
 
 <p align="center">
   <img src="docs/assets/ui-overview.png" alt="MACA 本地双语面板 — 三角色模型随心配总览" width="49%" />
@@ -119,8 +123,10 @@ maca verify <task_id>
 maca apply <task_id>
 maca integrate <project_id> orders/integration.json
 
-# 状态、取消、清理与健康检查
+# 状态、验收单、取消、清理与健康检查
 maca status <task_id> [--compact] [--attempt <id>]
+maca receipt <task_id|batch_id> [--batch] [--json] [--out receipt.json]
+maca receipt --verify receipt.json
 maca cancel <task_id>
 maca models
 maca models sync [--apply] [--upgrade-profiles]
@@ -157,7 +163,7 @@ maca showcase            # 串行 vs 并行 Worktree 基准对比演示
 - `scripts/` — 自动安装与宿主配置生成（`setup.mjs`）、跨版本测试入口（`run-tests.mjs`）、指标统计与对照实验脚本
 - `plugin/` — Antigravity 可移植插件源码（`plugin.json`、`mcp_config.template.json`、`SKILL.md`）
 - `examples/` — 零额度跨模块契约冲突演示（`contract-mismatch-demo/`）与串行/并行基准演示（`parallel-worktree-showcase/`）
-- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 69 项，`npm test`）
+- `tests/` — 自动化单元、集成、安全边界、并行调度与打包解包测试（共 72 项，`npm test`）
 
 ## 在线查看与 MCP 目录（Glama）
 

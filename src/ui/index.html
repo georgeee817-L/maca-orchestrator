@@ -731,7 +731,10 @@
               <td>${sum.passed || 0} / ${sum.total || 0}</td>
               <td>${b.auto_apply ? (sum.applied || 0) + ' applied' : 'off'}</td>
               <td>${b.duration_ms != null ? (b.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
-              <td><button class="btn secondary" style="padding:4px 10px;font-size:12.5px" onclick="inspectBatch('${b.batch_id}')">${t('btnInspect')}</button></td>
+              <td>
+                <button class="btn secondary" style="padding:4px 10px;font-size:12.5px" onclick="inspectBatch('${b.batch_id}')">${t('btnInspect')}</button>
+                <button class="btn secondary" style="padding:4px 10px;font-size:12.5px;margin-left:4px" onclick="copyReceipt('${b.batch_id}','batch')">📋 PR Receipt</button>
+              </td>
             </tr>
           `;
         }).join('')
@@ -769,6 +772,23 @@
         </tr>
       `).join('');
       document.getElementById('batchDetailPre').textContent = JSON.stringify(res.batch || res, null, 2);
+    }
+
+    async function copyReceipt(id, type) {
+      const res = await fetch('/api/receipt/' + encodeURIComponent(id) + '?type=' + encodeURIComponent(type || 'auto')).then(r => r.json());
+      if (!res.ok || !res.markdown) {
+        alert(res.error || 'Receipt not available');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(res.markdown).catch(() => {});
+      }
+      const card = document.getElementById('batchDetailCard');
+      if (card) {
+        card.classList.remove('hidden');
+        document.getElementById('batchDetailTitle').textContent = `PR Verification Receipt · ${id} (${res.receipt_digest_sha256.slice(0, 19)}...)`;
+        document.getElementById('batchDetailPre').textContent = res.markdown;
+      }
     }
 
     async function runCleanup(dryRun) {

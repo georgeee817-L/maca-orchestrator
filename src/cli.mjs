@@ -22,6 +22,7 @@ import {
   VALID_EFFORTS,
 } from './models.mjs';
 import { syncModelConfigs } from './model-sync.mjs';
+import { generateReceipt, verifyReceiptIntegrity } from './receipt.mjs';
 import {
   booleanFlag,
   checkAllowedProfile,
@@ -1176,6 +1177,18 @@ export async function executeSyncModels(
   return syncModelConfigs({ runtime, runtimePath, apply, upgradeProfiles, providers, timeoutMs });
 }
 
+export function executeReceipt(
+  { id = null, type = 'auto', verifyFile = null } = {},
+  { runtime }
+) {
+  if (verifyFile) {
+    const abs = path.resolve(verifyFile);
+    const raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
+    return verifyReceiptIntegrity(raw);
+  }
+  return generateReceipt({ stateDir: runtime.state_dir, id, type });
+}
+
 export async function executeQuotaStatus({ reset = false, liveAccount = false } = {}, { runtime }) {
   const policy = normalizeRuntimePolicy(runtime);
   const quota = reset ? clearQuotaCooldown(runtime.state_dir) : getQuotaStatus(runtime.state_dir);
@@ -1206,14 +1219,29 @@ export async function executeQuotaStatus({ reset = false, liveAccount = false } 
 async function main() {
   const argv = process.argv.slice(2);
   const cmd = argv[0];
-  const runtime = loadRuntimeConfig();
-  const projectsConfig = loadProjectsConfig();
-  const stateDir = runtime.state_dir;
 
   const print = (obj, exitCode = 0) => {
     process.stdout.write(`${JSON.stringify(obj, null, 2)}\n`);
     process.exitCode = exitCode;
   };
+
+  if (cmd === 'receipt' && argv.includes('--verify')) {
+    const idx = argv.indexOf('--verify');
+    const verifyFile = argv[idx + 1] || null;
+    if (!verifyFile) {
+      return print({ ok: false, error: 'Usage: maca receipt --verify <file.json>' }, 1);
+    }
+    try {
+      const res = executeReceipt({ verifyFile }, { runtime: {} });
+      return print(res, res.valid ? 0 : 2);
+    } catch (err) {
+      return print({ ok: false, error: err?.message || String(err) }, 1);
+    }
+  }
+
+  const runtime = loadRuntimeConfig();
+  const projectsConfig = loadProjectsConfig();
+  const stateDir = runtime.state_dir;
 
   try {
     if (cmd === 'run' && argv[1]) {
@@ -1270,6 +1298,37 @@ async function main() {
         compact: argv.includes('--compact'),
       });
       return print(res, res?.missing_detail ? 1 : 0);
+    }
+
+    if (cmd === 'receipt') {
+      let verifyFile = null;
+      let outFile = null;
+      for (let i = 1; i < argv.length; i++) {
+        if (argv[i] === '--verify' && argv[i + 1]) verifyFile = argv[++i];
+        else if (argv[i] === '--out' && argv[i + 1]) outFile = argv[++i];
+      }
+      if (verifyFile) {
+        const res = executeReceipt({ verifyFile }, { runtime });
+        return print(res, res.valid ? 0 : 2);
+      }
+      const targetId = argv[1];
+      if (!targetId || targetId.startsWith('--')) {
+        return print({ ok: false, error: 'Usage: maca receipt <task_id|batch_id> [--batch] [--json] [--out <file>] | maca receipt --verify <file.json>' }, 1);
+      }
+      const type = argv.includes('--batch') ? 'batch' : (argv.includes('--task') ? 'task' : 'auto');
+      const res = executeReceipt({ id: targetId, type }, { runtime });
+      if (!res.ok) return print(res, 1);
+      const asJson = argv.includes('--json');
+      if (outFile) {
+        fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+        fs.writeFileSync(path.resolve(outFile), asJson ? `${JSON.stringify(res, null, 2)}\n` : `${res.markdown}\n`, 'utf8');
+      }
+      if (asJson) {
+        return print(res, 0);
+      }
+      process.stdout.write(`${res.markdown}\n`);
+      process.exitCode = 0;
+      return;
     }
 
     if (cmd === 'cancel' && argv[1]) {

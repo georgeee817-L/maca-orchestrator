@@ -18,6 +18,7 @@ import {
 } from './config.mjs';
 import { getQuotaStatus, normalizeRuntimePolicy, resolveExecutionProfile, resolveRoleBinding, ROLE_PRESETS } from './policy.mjs';
 import { syncModelConfigs } from './model-sync.mjs';
+import { generateReceipt } from './receipt.mjs';
 import { buildCompactResult, readAttemptDetail } from './summary.mjs';
 import {
   atomicWriteJson,
@@ -33,6 +34,7 @@ const ALLOWED_SECRET_KEYS = new Set([
   'DEEPSEEK_API_KEY',
   'DASHSCOPE_API_KEY',
   'ZHIPU_API_KEY',
+  'GEMINI_API_KEY',
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
   'OLLAMA_API_KEY',
@@ -714,6 +716,15 @@ export async function startUiServer({
         const batchId = decodeURIComponent(batchMatch[1]);
         const detail = readBatchDetail(rt.state_dir, batchId);
         return sendJson(res, detail.ok ? 200 : 404, detail);
+      }
+
+      const receiptMatch = pathname.match(/^\/api\/receipt\/([^/]+)$/);
+      if (req.method === 'GET' && receiptMatch) {
+        const { rt } = getLiveConfig();
+        const targetId = decodeURIComponent(receiptMatch[1]);
+        const type = urlObj.searchParams.get('type') || 'auto';
+        const receipt = generateReceipt({ stateDir: rt.state_dir, id: targetId, type });
+        return sendJson(res, receipt.ok ? 200 : 404, receipt);
       }
 
       if (req.method === 'GET' && pathname === '/api/workspaces') {

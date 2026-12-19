@@ -2,7 +2,9 @@ import { claudeCodeAdapter } from './claude-code.mjs';
 import { codexCliAdapter } from './codex-cli.mjs';
 import { deepseekHarnessAdapter } from './deepseek-harness.mjs';
 import { dshCliAdapter } from './dsh-cli.mjs';
+import { geminiCliAdapter } from './gemini-cli.mjs';
 import { openaiCompatAdapter } from './openai-compat.mjs';
+import { opencodeCliAdapter } from './opencode-cli.mjs';
 
 export const DEFAULT_ADAPTER_ID = 'codex-cli';
 export const VIRTUAL_ADAPTERS = new Set(['controller_self']);
@@ -10,6 +12,8 @@ export const VIRTUAL_ADAPTERS = new Set(['controller_self']);
 const REGISTRY = new Map([
   [codexCliAdapter.id, codexCliAdapter],
   [claudeCodeAdapter.id, claudeCodeAdapter],
+  [geminiCliAdapter.id, geminiCliAdapter],
+  [opencodeCliAdapter.id, opencodeCliAdapter],
   [dshCliAdapter.id, dshCliAdapter],
   [deepseekHarnessAdapter.id, deepseekHarnessAdapter],
   [openaiCompatAdapter.id, openaiCompatAdapter],

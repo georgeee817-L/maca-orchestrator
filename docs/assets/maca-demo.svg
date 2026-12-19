@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="MACA Multi-Agent Parallel Worktree &amp; Delivery Gate Animated Demo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="60%" stop-color="#0c1324"/>
+      <stop offset="100%" stop-color="#091522"/>
+    </linearGradient>
+    <linearGradient id="barCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="barEmerald" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="barAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="barViolet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Consolas, monospace; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+
+      /* 8-second smooth loop — Frame 0 shows full crisp architecture; live playback animates parallel lanes and gate */
+      @keyframes fill1 {
+        0% { width: 170px; }
+        12% { width: 18px; }
+        52%, 100% { width: 170px; }
+      }
+      @keyframes fill2 {
+        0% { width: 170px; }
+        14% { width: 14px; }
+        58%, 100% { width: 170px; }
+      }
+      @keyframes fill3 {
+        0% { width: 170px; }
+        16% { width: 10px; }
+        62%, 100% { width: 170px; }
+      }
+      @keyframes fill4 {
+        0% { width: 170px; }
+        15% { width: 16px; }
+        56%, 100% { width: 170px; }
+      }
+      @keyframes gateGlow {
+        0%, 60% { opacity: 0.72; }
+        70%, 100% { opacity: 1; }
+      }
+      @keyframes receiptGlow {
+        0%, 68% { opacity: 0.75; }
+        78%, 100% { opacity: 1; }
+      }
+      @keyframes pulseDot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+
+      .s4 { animation: gateGlow 8s ease-in-out infinite; }
+      .s5 { animation: receiptGlow 8s ease-in-out infinite; }
+      .p1 { animation: fill1 8s ease-in-out infinite; }
+      .p2 { animation: fill2 8s ease-in-out infinite; }
+      .p3 { animation: fill3 8s ease-in-out infinite; }
+      .p4 { animation: fill4 8s ease-in-out infinite; }
+      .pulse { animation: pulseDot 1.6s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <!-- Window Frame -->
+  <rect x="0" y="0" width="960" height="440" rx="16" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Subtle Blueprint Grid -->
+  <g stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1">
+    <path d="M0 80 H960 M0 160 H960 M0 240 H960 M0 320 H960 M0 400 H960"/>
+    <path d="M120 44 V440 M240 44 V440 M360 44 V440 M480 44 V440 M600 44 V440 M720 44 V440 M840 44 V440"/>
+  </g>
+
+  <!-- Title Bar -->
+  <rect x="0" y="0" width="960" height="44" rx="16" fill="#0f172a"/>
+  <rect x="0" y="28" width="960" height="16" fill="#0f172a"/>
+  <line x1="0" y1="44" x2="960" y2="44" stroke="#1e293b" stroke-width="1"/>
+  <circle cx="24" cy="22" r="6" fill="#ef4444" fill-opacity="0.85"/>
+  <circle cx="44" cy="22" r="6" fill="#f59e0b" fill-opacity="0.85"/>
+  <circle cx="64" cy="22" r="6" fill="#10b981" fill-opacity="0.85"/>
+  <text x="86" y="27" fill="#cbd5e1" font-size="13" font-weight="600" class="mono">MACA v2.8 — Multi-Agent Delivery Gate (Zero Deps · MCP + CLI)</text>
+  <rect x="758" y="11" width="184" height="22" rx="11" fill="#064e3b" fill-opacity="0.55" stroke="#10b981" stroke-opacity="0.45"/>
+  <circle cx="773" cy="22" r="4" fill="#34d399" class="pulse"/>
+  <text x="784" y="26" fill="#6ee7b7" font-size="11.5" font-weight="600" class="mono">Win · macOS · Linux</text>
+
+  <!-- Phase 1: Command -->
+  <g class="s1">
+    <rect x="28" y="62" width="904" height="40" rx="10" fill="#0b1220" stroke="#334155" stroke-width="1"/>
+    <text x="46" y="87" fill="#10b981" font-size="15" font-weight="700" class="mono">$</text>
+    <text x="66" y="87" fill="#f8fafc" font-size="15" font-weight="600" class="mono">npx maca-orchestrator showcase</text>
+    <text x="364" y="87" fill="#64748b" font-size="13" class="mono"># 0-quota demo · 7 adapters · isolated git worktrees</text>
+  </g>
+
+  <!-- Phase 2: Preflight Conflict Gate -->
+  <g class="s2">
+    <rect x="28" y="116" width="904" height="44" rx="10" fill="#2c1215" fill-opacity="0.72" stroke="#f43f5e" stroke-opacity="0.55" stroke-width="1"/>
+    <rect x="42" y="126" width="144" height="24" rx="6" fill="#be123c" fill-opacity="0.35" stroke="#fb7185" stroke-opacity="0.6"/>
+    <text x="53" y="142" fill="#fda4af" font-size="12" font-weight="700" class="mono">1 · CONFLICT GATE</text>
+    <text x="202" y="143" fill="#fecdd3" font-size="13.5" font-weight="600" class="mono">BLOCKED in 2 ms: src/billing.mjs &lt;-&gt; src/Billing.mjs (case-insensitive overlap)</text>
+    <text x="844" y="143" fill="#fda4af" font-size="12" font-weight="700" class="mono">0 spawned</text>
+  </g>
+
+  <!-- Phase 3: 4 Parallel Isolated Worktrees -->
+  <g class="s3">
+    <rect x="28" y="174" width="904" height="122" rx="12" fill="#0f172a" fill-opacity="0.82" stroke="#334155" stroke-width="1"/>
+    <text x="46" y="198" fill="#7dd3fc" font-size="12.5" font-weight="700" class="mono">2 · PARALLEL ISOLATED GIT WORKTREES (concurrency=4 · 6/6 worker pairs overlapped)</text>
+    <rect x="772" y="183" width="144" height="22" rx="6" fill="#0c4a6e" fill-opacity="0.65" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="787" y="198" fill="#7dd3fc" font-size="12" font-weight="700" class="mono">3.67x Speedup</text>
+
+    <!-- Lane 1 -->
+    <rect x="46" y="212" width="424" height="32" rx="7" fill="#09101d" stroke="#1e293b"/>
+    <text x="58" y="232" fill="#38bdf8" font-size="12" font-weight="700" class="mono">wt-1 · GPT-6.3-Astra</text>
+    <text x="218" y="232" fill="#94a3b8" font-size="11.5" class="mono">review</text>
+    <rect x="286" y="223" width="170" height="10" rx="5" fill="#1e293b"/>
+    <rect x="286" y="223" width="170" height="10" rx="5" fill="url(#barCyan)" class="p1"/>
+
+    <!-- Lane 2 -->
+    <rect x="490" y="212" width="424" height="32" rx="7" fill="#09101d" stroke="#1e293b"/>
+    <text x="502" y="232" fill="#34d399" font-size="12" font-weight="700" class="mono">wt-2 · DeepSeek-1214</text>
+    <text x="662" y="232" fill="#94a3b8" font-size="11.5" class="mono">inventory</text>
+    <rect x="732" y="223" width="170" height="10" rx="5" fill="#1e293b"/>
+    <rect x="732" y="223" width="170" height="10" rx="5" fill="url(#barEmerald)" class="p2"/>
+
+    <!-- Lane 3 -->
+    <rect x="46" y="252" width="424" height="32" rx="7" fill="#09101d" stroke="#1e293b"/>
+    <text x="58" y="272" fill="#fbbf24" font-size="12" font-weight="700" class="mono">wt-3 · Claude-4.6</text>
+    <text x="218" y="272" fill="#94a3b8" font-size="11.5" class="mono">billing</text>
+    <rect x="286" y="263" width="170" height="10" rx="5" fill="#1e293b"/>
+    <rect x="286" y="263" width="170" height="10" rx="5" fill="url(#barAmber)" class="p3"/>
+
+    <!-- Lane 4 -->
+    <rect x="490" y="252" width="424" height="32" rx="7" fill="#09101d" stroke="#1e293b"/>
+    <text x="502" y="272" fill="#c4b5fd" font-size="12" font-weight="700" class="mono">wt-4 · Gemini-2.5-Pro</text>
+    <text x="662" y="272" fill="#94a3b8" font-size="11.5" class="mono">notify</text>
+    <rect x="732" y="263" width="170" height="10" rx="5" fill="#1e293b"/>
+    <rect x="732" y="263" width="170" height="10" rx="5" fill="url(#barViolet)" class="p4"/>
+  </g>
+
+  <!-- Phase 4: Delivery Gate -->
+  <g class="s4">
+    <rect x="28" y="310" width="904" height="48" rx="10" fill="#052e26" fill-opacity="0.72" stroke="#10b981" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="46" y="339" fill="#6ee7b7" font-size="13" font-weight="700" class="mono">3 · DELIVERY GATE</text>
+    <text x="206" y="339" fill="#d1fae5" font-size="13" font-weight="600" class="mono">✓ Baseline Audit (0 violations)</text>
+    <text x="478" y="339" fill="#d1fae5" font-size="13" font-weight="600" class="mono">✓ Snapshot Tests</text>
+    <text x="634" y="339" fill="#d1fae5" font-size="13" font-weight="600" class="mono">✓ Cross-Module Gate</text>
+    <text x="816" y="339" fill="#34d399" font-size="13" font-weight="700" class="mono">✓ APPLIED</text>
+  </g>
+
+  <!-- Phase 5: PR Verification Receipt -->
+  <g class="s5">
+    <rect x="28" y="370" width="904" height="48" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="46" y="399" fill="#38bdf8" font-size="13" font-weight="700" class="mono">4 · PR RECEIPT</text>
+    <text x="180" y="399" fill="#e2e8f0" font-size="13" class="mono">maca receipt batch-01 --verify  -&gt;  sha256:9f4c...a81e</text>
+    <rect x="796" y="382" width="120" height="24" rx="6" fill="#065f46" stroke="#34d399" stroke-opacity="0.6"/>
+    <text x="820" y="398" fill="#a7f3d0" font-size="12" font-weight="700" class="mono">VERIFIED</text>
+  </g>
+</svg>

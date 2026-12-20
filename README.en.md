@@ -1,4 +1,6 @@
 # MACA — Mix & Match Any Coding AIs with a Built-In Delivery Gate (`maca-orchestrator` v2.9)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-georgeee817-l-maca-orchestrator-900d1580/badge.svg)](https://www.tensorblock.co/mcp/servers/github-georgeee817-l-maca-orchestrator-900d1580)
+
 
 [![CI](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/georgeee817-L/maca-orchestrator/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/maca-orchestrator.svg)](https://www.npmjs.com/package/maca-orchestrator)
